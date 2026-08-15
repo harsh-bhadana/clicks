@@ -227,10 +227,12 @@ export function useGridEngine(
                           : "down-left";
 
             // Determine incoming and displaced images synchronously
+            const activePathnames = new Set(currentGrid.map((img) => img.pathname));
+            const eligiblePool = currentPool.filter((img) => !activePathnames.has(img.pathname));
             let selectedIncoming: GalleryImage | null = null;
-            if (currentPool.length > 0) {
-                const randIdx = Math.floor(Math.random() * currentPool.length);
-                selectedIncoming = currentPool[randIdx];
+            if (eligiblePool.length > 0) {
+                const randIdx = Math.floor(Math.random() * eligiblePool.length);
+                selectedIncoming = eligiblePool[randIdx];
             }
 
             const { displacedIndex, wrappedIndex } = getShiftIndices(
@@ -265,7 +267,15 @@ export function useGridEngine(
                                 nextPool = nextPool.filter(
                                     (img) => img.pathname !== selectedIncoming!.pathname
                                 );
-                                nextPool.push(displacedImg);
+                                const alreadyInPool = nextPool.some(
+                                    (img) => img.pathname === displacedImg.pathname
+                                );
+                                const stillInGrid = nextGrid.some(
+                                    (img) => img.pathname === displacedImg.pathname
+                                );
+                                if (!alreadyInPool && !stillInGrid) {
+                                    nextPool.push(displacedImg);
+                                }
                             }
 
                             return {
@@ -310,7 +320,15 @@ export function useGridEngine(
                             nextPool = nextPool.filter(
                                 (img) => img.pathname !== selectedIncoming!.pathname
                             );
-                            nextPool.push(displacedImg);
+                            const alreadyInPool = nextPool.some(
+                                (img) => img.pathname === displacedImg.pathname
+                            );
+                            const stillInGrid = nextGrid.some(
+                                (img) => img.pathname === displacedImg.pathname
+                            );
+                            if (!alreadyInPool && !stillInGrid) {
+                                nextPool.push(displacedImg);
+                            }
                         }
 
                         return {
