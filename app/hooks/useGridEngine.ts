@@ -166,13 +166,36 @@ export function useGridEngine(
     }, [initialImages]);
 
     const isAnimatingRef = useRef(false);
+    const gridImagesRef = useRef(gridImages);
+    const poolRef = useRef(pool);
+    const timeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+    useEffect(() => {
+        gridImagesRef.current = gridImages;
+        poolRef.current = pool;
+    }, [gridImages, pool]);
+
+    const hasPool = pool.length > 0;
 
     // Carousel Shifting Effect: swaps a random row, column, or diagonal every 4 seconds
     useEffect(() => {
-        if (paused || state.pool.length === 0) return;
+        if (paused || !hasPool) return;
+
+        const scheduleTimeout = (fn: () => void, ms: number) => {
+            const id = setTimeout(() => {
+                timeoutsRef.current = timeoutsRef.current.filter((t) => t !== id);
+                fn();
+            }, ms);
+            timeoutsRef.current.push(id);
+            return id;
+        };
 
         const interval = setInterval(() => {
             if (isAnimatingRef.current) return;
+            const currentPool = poolRef.current;
+            const currentGrid = gridImagesRef.current;
+            if (currentPool.length === 0) return;
+
             isAnimatingRef.current = true;
 
             // Pick shift type: 40% Row, 40% Col, 20% Diagonal
@@ -205,9 +228,9 @@ export function useGridEngine(
 
             // Determine incoming and displaced images synchronously
             let selectedIncoming: GalleryImage | null = null;
-            if (state.pool.length > 0) {
-                const randIdx = Math.floor(Math.random() * state.pool.length);
-                selectedIncoming = state.pool[randIdx];
+            if (currentPool.length > 0) {
+                const randIdx = Math.floor(Math.random() * currentPool.length);
+                selectedIncoming = currentPool[randIdx];
             }
 
             const { displacedIndex, wrappedIndex } = getShiftIndices(
@@ -217,7 +240,7 @@ export function useGridEngine(
                 cols,
                 rows
             );
-            const displacedImg = state.gridImages[displacedIndex];
+            const displacedImg = currentGrid[displacedIndex];
 
             if (shiftType === "diag") {
                 setState((prev) => ({
@@ -226,13 +249,13 @@ export function useGridEngine(
                     incomingImage: selectedIncoming,
                 }));
 
-                setTimeout(() => {
+                scheduleTimeout(() => {
                     setState((prev) => ({
                         ...prev,
                         shiftInfo: { type: "diag", index, direction },
                     }));
 
-                    setTimeout(() => {
+                    scheduleTimeout(() => {
                         setState((prev) => {
                             const nextGrid = shiftDiag(prev.gridImages, index, direction, cols);
                             let nextPool = [...prev.pool];
@@ -254,7 +277,7 @@ export function useGridEngine(
                             };
                         });
 
-                        setTimeout(() => {
+                        scheduleTimeout(() => {
                             setState((prev) => ({
                                 ...prev,
                                 morphInfo: null,
@@ -272,7 +295,7 @@ export function useGridEngine(
                     incomingImage: selectedIncoming,
                 }));
 
-                setTimeout(() => {
+                scheduleTimeout(() => {
                     setState((prev) => {
                         let nextGrid;
                         if (shiftType === "row") {
@@ -306,8 +329,13 @@ export function useGridEngine(
             }
         }, 4000);
 
-        return () => clearInterval(interval);
-    }, [paused, cols, rows, state, initialImages]);
+        return () => {
+            clearInterval(interval);
+            timeoutsRef.current.forEach(clearTimeout);
+            timeoutsRef.current = [];
+            isAnimatingRef.current = false;
+        };
+    }, [paused, cols, rows, hasPool]);
 
     // ── Helper closures exposed to the renderer ─────────────────────────────
 
