@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import type { TargetAndTransition } from "framer-motion";
 import type { GalleryImage } from "@/app/types";
-import { padImages, shiftDiag, shiftRow, shiftCol } from "@/app/lib/grid";
+import { shiftDiag, shiftRow, shiftCol, getShiftIndices } from "@/app/lib/grid";
 import type { WrappingCellData } from "@/app/components/WrappingCell";
 
 // ── Shared types ──────────────────────────────────────────────────────────────
@@ -47,47 +47,6 @@ function getUniqueImages(images: GalleryImage[]): GalleryImage[] {
         return true;
     });
 }
-
-// Helper to calculate displaced and wrapped grid indices for a shift
-const getShiftIndices = (
-    type: "row" | "col" | "diag",
-    index: number,
-    direction: string,
-    cols: number,
-    rows: number
-) => {
-    let displacedIndex = 0;
-    let wrappedIndex = 0;
-
-    if (type === "row") {
-        const startIndex = index * cols;
-        displacedIndex = direction === "left" ? startIndex : startIndex + cols - 1;
-        wrappedIndex = direction === "left" ? startIndex + cols - 1 : startIndex;
-    } else if (type === "col") {
-        displacedIndex = direction === "up" ? index : (rows - 1) * cols + index;
-        wrappedIndex = direction === "up" ? (rows - 1) * cols + index : index;
-    } else {
-        const minDim = Math.min(cols, rows);
-        if (cols === 4) {
-            if (index === 0) {
-                displacedIndex = direction === "up-left" ? 0 : 10;
-                wrappedIndex = direction === "up-left" ? 10 : 0;
-            } else {
-                displacedIndex = direction === "down-left" ? 8 : 2;
-                wrappedIndex = direction === "down-left" ? 2 : 8;
-            }
-        } else {
-            if (index === 0) {
-                displacedIndex = direction === "up-left" ? 0 : 8;
-                wrappedIndex = direction === "up-left" ? 8 : 0;
-            } else {
-                displacedIndex = direction === "down-left" ? 6 : 2;
-                wrappedIndex = direction === "down-left" ? 2 : 6;
-            }
-        }
-    }
-    return { displacedIndex, wrappedIndex };
-};
 
 // ── Hook ──────────────────────────────────────────────────────────────────────
 

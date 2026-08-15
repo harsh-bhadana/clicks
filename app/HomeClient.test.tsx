@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { padImages, shiftDiag, shiftRow, shiftCol } from "@/app/lib/grid";
+import { padImages, shiftDiag, shiftRow, shiftCol, getShiftIndices } from "@/app/lib/grid";
 import type { GalleryImage } from "./types";
 
 const mockImage = (id: number): GalleryImage => ({
@@ -114,6 +114,49 @@ describe("HomeClient helper functions", () => {
             expect(shifted[4].id).toBe(7);
             expect(shifted[7].id).toBe(10);
             expect(shifted[10].id).toBe(1);
+        });
+    });
+
+    describe("getShiftIndices", () => {
+        it("returns matching displaced and wrapped indices for anti-diagonal in 4x3 grid", () => {
+            const downLeft = getShiftIndices("diag", 1, "down-left", 4, 3);
+            expect(downLeft).toEqual({ displacedIndex: 8, wrappedIndex: 2 });
+
+            const upRight = getShiftIndices("diag", 1, "up-right", 4, 3);
+            expect(upRight).toEqual({ displacedIndex: 2, wrappedIndex: 8 });
+        });
+
+        it("returns matching displaced and wrapped indices for anti-diagonal in 3x4 grid", () => {
+            const downLeft = getShiftIndices("diag", 1, "down-left", 3, 4);
+            expect(downLeft).toEqual({ displacedIndex: 6, wrappedIndex: 2 });
+
+            const upRight = getShiftIndices("diag", 1, "up-right", 3, 4);
+            expect(upRight).toEqual({ displacedIndex: 2, wrappedIndex: 6 });
+        });
+
+        it("preserves uniqueness and correct corner placement when replacing wrapped anti-diagonal slot", () => {
+            const initial = Array.from({ length: 12 }, (_, i) => mockImage(i));
+            const incoming = mockImage(99);
+
+            // 4x3 down-left: 2->5, 5->8, 8 exits, incoming enters at 2
+            const dl = getShiftIndices("diag", 1, "down-left", 4, 3);
+            const nextDL = shiftDiag(initial, 1, "down-left", 4);
+            expect(nextDL[dl.wrappedIndex].id).toBe(initial[dl.displacedIndex].id);
+            nextDL[dl.wrappedIndex] = incoming;
+            expect(nextDL[2].id).toBe(99);
+            expect(nextDL[5].id).toBe(2);
+            expect(nextDL[8].id).toBe(5);
+            expect(new Set(nextDL.map((img) => img.id)).size).toBe(12);
+
+            // 4x3 up-right: 8->5, 5->2, 2 exits, incoming enters at 8
+            const ur = getShiftIndices("diag", 1, "up-right", 4, 3);
+            const nextUR = shiftDiag(initial, 1, "up-right", 4);
+            expect(nextUR[ur.wrappedIndex].id).toBe(initial[ur.displacedIndex].id);
+            nextUR[ur.wrappedIndex] = incoming;
+            expect(nextUR[2].id).toBe(5);
+            expect(nextUR[5].id).toBe(8);
+            expect(nextUR[8].id).toBe(99);
+            expect(new Set(nextUR.map((img) => img.id)).size).toBe(12);
         });
     });
 });
