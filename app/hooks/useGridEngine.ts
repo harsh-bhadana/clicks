@@ -73,8 +73,8 @@ const getShiftIndices = (
                 displacedIndex = direction === "up-left" ? 0 : 10;
                 wrappedIndex = direction === "up-left" ? 10 : 0;
             } else {
-                displacedIndex = direction === "down-left" ? 2 : 8;
-                wrappedIndex = direction === "down-left" ? 8 : 2;
+                displacedIndex = direction === "down-left" ? 8 : 2;
+                wrappedIndex = direction === "down-left" ? 2 : 8;
             }
         } else {
             if (index === 0) {
@@ -153,7 +153,7 @@ export function useGridEngine(
             });
         } else {
             const shuffled = shuffle(unique);
-             
+
             setState({
                 gridImages: shuffled.slice(0, 12),
                 pool: shuffled.slice(12),
