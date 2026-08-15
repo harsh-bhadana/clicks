@@ -81,8 +81,8 @@ const getShiftIndices = (
                 displacedIndex = direction === "up-left" ? 0 : 8;
                 wrappedIndex = direction === "up-left" ? 8 : 0;
             } else {
-                displacedIndex = direction === "down-left" ? 2 : 6;
-                wrappedIndex = direction === "down-left" ? 6 : 2;
+                displacedIndex = direction === "down-left" ? 6 : 2;
+                wrappedIndex = direction === "down-left" ? 2 : 6;
             }
         }
     }
