@@ -47,7 +47,7 @@ export default function WrappingCell({ data, isDiag, animate, cols, rows }: Wrap
             >
                 <Image
                     src={data.image.src}
-                    alt=""
+                    alt={data.image.metadata?.title || "Photo"}
                     fill
                     sizes="(max-width: 768px) 50vw, 25vw"
                     className="object-cover"
