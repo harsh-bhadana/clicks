@@ -104,13 +104,19 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
 
                         return (
                             <motion.div
-                                key={`slot-${idx}`}
+                                key={`slot-${idx}-${img.pathname || img.id}`}
                                 style={{
                                     position: "absolute",
                                     left,
                                     top,
                                     width: `${100 / cols}%`,
                                     height: `${100 / rows}%`,
+                                }}
+                                initial={{
+                                    x: 0,
+                                    y: 0,
+                                    scale: morphInfo?.type === "diag" ? 0.707 : anim.scale,
+                                    opacity: anim.opacity,
                                 }}
                                 animate={anim}
                                 transition={

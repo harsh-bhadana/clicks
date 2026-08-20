@@ -24,7 +24,7 @@ export default function GridSlot({
 
     return (
         <motion.div
-            initial={{ borderRadius: "20px" }}
+            initial={{ borderRadius }}
             animate={{
                 borderRadius: borderRadius,
             }}
