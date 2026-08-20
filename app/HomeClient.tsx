@@ -74,7 +74,7 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
             <CustomCursor />
 
             {/* Ambient background glows */}
-            <AmbientGlow glowColor1={glowColor1} glowColor2={glowColor2} isShifting={!!shiftInfo} />
+            <AmbientGlow glowColor1={glowColor1} glowColor2={glowColor2} isShifting={!!morphInfo} />
 
             {/* ── Grid Content (Rubik's Absolute Layout) ─────────────────────── */}
             <section className="relative z-10 flex items-center justify-center">
