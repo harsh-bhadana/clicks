@@ -9,6 +9,11 @@ interface AmbientGlowProps {
 }
 
 export default function AmbientGlow({ glowColor1, glowColor2, isShifting }: AmbientGlowProps) {
+    const glowTransition = {
+        duration: isShifting ? 0.6 : 1.0,
+        ease: isShifting ? ("easeOut" as const) : ("easeInOut" as const),
+    };
+
     return (
         <>
             <motion.div
@@ -17,7 +22,7 @@ export default function AmbientGlow({ glowColor1, glowColor2, isShifting }: Ambi
                     scale: isShifting ? 1.25 : 1,
                     opacity: isShifting ? 0.75 : 0,
                 }}
-                transition={{ duration: 1.2, ease: "easeOut" }}
+                transition={glowTransition}
                 className="absolute top-1/4 left-1/4 -translate-y-1/2 w-[50vw] h-[40vh] rounded-full blur-[140px] pointer-events-none"
             />
             <motion.div
@@ -26,7 +31,7 @@ export default function AmbientGlow({ glowColor1, glowColor2, isShifting }: Ambi
                     scale: isShifting ? 1.25 : 1,
                     opacity: isShifting ? 0.75 : 0,
                 }}
-                transition={{ duration: 1.2, ease: "easeOut" }}
+                transition={glowTransition}
                 className="absolute bottom-1/4 right-1/4 translate-y-1/2 w-[50vw] h-[40vh] rounded-full blur-[140px] pointer-events-none"
             />
         </>
