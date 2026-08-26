@@ -105,7 +105,7 @@ export default function CustomCursor() {
 
     return (
         <motion.div
-            className="fixed top-0 left-0 w-8 h-8 rounded-full border border-white/30 pointer-events-none z-[9999] flex items-center justify-center mix-blend-difference"
+            className="fixed top-0 left-0 w-8 h-8 rounded-full border border-white/40 pointer-events-none z-[9999] flex items-center justify-center shadow-lg"
             style={{
                 x: cursorX,
                 y: cursorY,
@@ -116,8 +116,11 @@ export default function CustomCursor() {
                 width: isHoveringImage ? 80 : 32,
                 height: isHoveringImage ? 80 : 32,
                 backgroundColor: isHoveringImage
-                    ? "rgba(255, 255, 255, 1)"
+                    ? "rgba(255, 255, 255, 0.95)"
                     : "rgba(255, 255, 255, 0)",
+                borderColor: isHoveringImage
+                    ? "rgba(255, 255, 255, 0.95)"
+                    : "rgba(255, 255, 255, 0.4)",
             }}
         >
             {isHoveringImage && (
