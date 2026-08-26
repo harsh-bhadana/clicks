@@ -32,14 +32,11 @@ export default function CustomCursor() {
             setCursorLabel("");
         };
 
-        const handleMouseMove = (e: MouseEvent) => {
-            mouseX.set(e.clientX);
-            mouseY.set(e.clientY);
-            setIsVisible(true);
-
-            const target = e.target as HTMLElement;
-            if (!target || target === lastTarget) return;
-            lastTarget = target;
+        const updateTargetFromElement = (target: HTMLElement | null) => {
+            if (!target) {
+                resetHover();
+                return;
+            }
 
             const interactive =
                 target.closest("[data-cursor]") ||
@@ -56,6 +53,34 @@ export default function CustomCursor() {
             }
         };
 
+        const handleMouseMove = (e: MouseEvent) => {
+            mouseX.set(e.clientX);
+            mouseY.set(e.clientY);
+            setIsVisible(true);
+
+            const target = e.target as HTMLElement;
+            if (!target || target === lastTarget) return;
+            lastTarget = target;
+
+            updateTargetFromElement(target);
+        };
+
+        const handleClick = (e: MouseEvent) => {
+            lastTarget = null;
+            setIsHoveringImage(false);
+            setCursorLabel("");
+
+            const { clientX, clientY } = e;
+            requestAnimationFrame(() => {
+                const nextTarget = document.elementFromPoint(
+                    clientX,
+                    clientY
+                ) as HTMLElement | null;
+                lastTarget = nextTarget;
+                updateTargetFromElement(nextTarget);
+            });
+        };
+
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === "Escape") {
                 resetHover();
@@ -63,11 +88,13 @@ export default function CustomCursor() {
         };
 
         window.addEventListener("mousemove", handleMouseMove);
+        window.addEventListener("click", handleClick);
         window.addEventListener("keydown", handleKeyDown);
         window.addEventListener("blur", resetHover);
         document.addEventListener("mouseleave", resetHover);
         return () => {
             window.removeEventListener("mousemove", handleMouseMove);
+            window.removeEventListener("click", handleClick);
             window.removeEventListener("keydown", handleKeyDown);
             window.removeEventListener("blur", resetHover);
             document.removeEventListener("mouseleave", resetHover);
