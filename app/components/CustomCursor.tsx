@@ -25,6 +25,13 @@ export default function CustomCursor() {
 
     useEffect(() => {
         let lastTarget: HTMLElement | null = null;
+
+        const resetHover = () => {
+            lastTarget = null;
+            setIsHoveringImage(false);
+            setCursorLabel("");
+        };
+
         const handleMouseMove = (e: MouseEvent) => {
             mouseX.set(e.clientX);
             mouseY.set(e.clientY);
@@ -49,8 +56,22 @@ export default function CustomCursor() {
             }
         };
 
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") {
+                resetHover();
+            }
+        };
+
         window.addEventListener("mousemove", handleMouseMove);
-        return () => window.removeEventListener("mousemove", handleMouseMove);
+        window.addEventListener("keydown", handleKeyDown);
+        window.addEventListener("blur", resetHover);
+        document.addEventListener("mouseleave", resetHover);
+        return () => {
+            window.removeEventListener("mousemove", handleMouseMove);
+            window.removeEventListener("keydown", handleKeyDown);
+            window.removeEventListener("blur", resetHover);
+            document.removeEventListener("mouseleave", resetHover);
+        };
     }, [mouseX, mouseY]);
 
     if (!isVisible) return null;
