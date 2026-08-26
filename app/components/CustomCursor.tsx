@@ -12,11 +12,12 @@ import { motion, useSpring, useMotionValue } from "framer-motion";
  * a contextual label (e.g., "view", "next", "prev").
  */
 export default function CustomCursor() {
+    const [isVisible, setIsVisible] = useState(false);
     const [isHoveringImage, setIsHoveringImage] = useState(false);
     const [cursorLabel, setCursorLabel] = useState("");
 
-    const mouseX = useMotionValue(0);
-    const mouseY = useMotionValue(0);
+    const mouseX = useMotionValue(-100);
+    const mouseY = useMotionValue(-100);
 
     const springConfig = { damping: 25, stiffness: 200 };
     const cursorX = useSpring(mouseX, springConfig);
@@ -27,6 +28,7 @@ export default function CustomCursor() {
         const handleMouseMove = (e: MouseEvent) => {
             mouseX.set(e.clientX);
             mouseY.set(e.clientY);
+            setIsVisible(true);
 
             const target = e.target as HTMLElement;
             if (!target || target === lastTarget) return;
@@ -50,6 +52,8 @@ export default function CustomCursor() {
         window.addEventListener("mousemove", handleMouseMove);
         return () => window.removeEventListener("mousemove", handleMouseMove);
     }, [mouseX, mouseY]);
+
+    if (!isVisible) return null;
 
     return (
         <motion.div
