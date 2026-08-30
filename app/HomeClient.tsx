@@ -178,9 +178,9 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
                         onClose={() => setSelectedProject(null)}
                         onPrev={handlePrevPhoto}
                         onNext={handleNextPhoto}
-                        totalImages={gridImages.length}
+                        totalImages={initialImages.length}
                         currentIndex={
-                            gridImages.findIndex(
+                            initialImages.findIndex(
                                 (img) => img.pathname === selectedProject.pathname
                             ) + 1
                         }
