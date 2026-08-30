@@ -38,7 +38,7 @@ export default function PhotoInfo({ metadata, isVisible }: PhotoInfoProps) {
                     onClick={(e) => e.stopPropagation()}
                     className="absolute bottom-0 left-0 right-0 z-30 pointer-events-auto"
                 >
-                    <div className="mx-auto max-w-3xl px-8 pb-8 pt-6 bg-gradient-to-t from-black/95 via-black/80 to-transparent">
+                    <div className="mx-auto max-w-3xl px-8 pb-8 pt-10 bg-gradient-to-t from-black/98 via-black/90 to-black/0 backdrop-blur-[2px]">
                         {/* Title & Location */}
                         {metadata.title && (
                             <h2 className="text-lg font-light text-white tracking-wide mb-1">
@@ -79,7 +79,7 @@ export default function PhotoInfo({ metadata, isVisible }: PhotoInfoProps) {
                                     <span className="text-zinc-600 text-[10px] font-bold w-3.5 text-center">
                                         ƒ
                                     </span>
-                                    <span>{metadata.aperture}</span>
+                                    <span>{metadata.aperture.replace(/^[fƒ]\s*\/?\s*/i, "/")}</span>
                                 </div>
                             )}
                             {metadata.shutterSpeed && (
