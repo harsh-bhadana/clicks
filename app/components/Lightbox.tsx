@@ -138,7 +138,7 @@ export default function Lightbox({
             </button>
 
             {/* Subtle Counter */}
-            {totalImages && currentIndex && (
+            {totalImages != null && totalImages > 0 && currentIndex != null && currentIndex > 0 && (
                 <div className="absolute bottom-8 right-6 z-30 text-[11px] font-mono tracking-widest text-zinc-500 select-none pointer-events-none">
                     {currentIndex} / {totalImages}
                 </div>
