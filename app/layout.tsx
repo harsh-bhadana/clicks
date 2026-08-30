@@ -24,7 +24,7 @@ export const metadata: Metadata = {
     title: "Clicks | Immersive Photography Gallery",
     description:
         "A minimal, immersive photography gallery experience showcasing moments captured through the lens.",
-    metadataBase: new URL("https://clicks-gallery.vercel.app"),
+    metadataBase: new URL("https://clicks-nine.vercel.app"),
     openGraph: {
         title: "Clicks | Immersive Photography Gallery",
         description:
