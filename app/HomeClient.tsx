@@ -144,7 +144,7 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
                                               },
                                           }
                                 }
-                                className="p-1.5 md:p-2"
+                                className="p-1.5 md:p-2 will-change-transform"
                             >
                                 <GridSlot
                                     image={img}

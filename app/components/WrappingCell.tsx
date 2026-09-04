@@ -33,7 +33,7 @@ export default function WrappingCell({ data, isDiag, animate, cols, rows }: Wrap
             }}
             animate={animate}
             transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
-            className="p-1.5 md:p-2"
+            className="p-1.5 md:p-2 will-change-transform"
         >
             <motion.div
                 initial={{
