@@ -18,21 +18,25 @@ export default function AmbientGlow({ glowColor1, glowColor2, isShifting }: Ambi
         <>
             <motion.div
                 animate={{
-                    backgroundColor: glowColor1,
                     scale: isShifting ? 1.25 : 1,
                     opacity: isShifting ? 0.75 : 0,
                 }}
                 transition={glowTransition}
-                className="absolute top-1/4 left-1/4 -translate-y-1/2 w-[50vw] h-[40vh] rounded-full blur-[140px] pointer-events-none"
+                style={{
+                    background: `radial-gradient(circle, ${glowColor1} 0%, transparent 70%)`,
+                }}
+                className="absolute top-1/4 left-1/4 -translate-y-1/2 w-[65vw] h-[55vh] rounded-full pointer-events-none will-change-[transform,opacity]"
             />
             <motion.div
                 animate={{
-                    backgroundColor: glowColor2,
                     scale: isShifting ? 1.25 : 1,
                     opacity: isShifting ? 0.75 : 0,
                 }}
                 transition={glowTransition}
-                className="absolute bottom-1/4 right-1/4 translate-y-1/2 w-[50vw] h-[40vh] rounded-full blur-[140px] pointer-events-none"
+                style={{
+                    background: `radial-gradient(circle, ${glowColor2} 0%, transparent 70%)`,
+                }}
+                className="absolute bottom-1/4 right-1/4 translate-y-1/2 w-[65vw] h-[55vh] rounded-full pointer-events-none will-change-[transform,opacity]"
             />
         </>
     );
