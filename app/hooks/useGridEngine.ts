@@ -339,13 +339,7 @@ export function useGridEngine(
         const base = {
             x: 0,
             y: 0,
-            scaleX: 1,
-            scaleY: 1,
             scale: morphInfo && morphInfo.type === "diag" ? 0.707 : 1,
-            rotate: 0,
-            rotateX: 0,
-            rotateY: 0,
-            z: 0,
             opacity: 1,
         };
 
