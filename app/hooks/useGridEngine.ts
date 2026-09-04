@@ -347,7 +347,6 @@ export function useGridEngine(
             rotateY: 0,
             z: 0,
             opacity: 1,
-            filter: "none",
         };
 
         if (!morphInfo) return base;
@@ -357,9 +356,8 @@ export function useGridEngine(
         if (!participating) {
             return {
                 ...base,
-                opacity: 0.45,
+                opacity: 0.4,
                 scale: morphInfo.type === "diag" ? 0.707 : 0.94,
-                filter: "blur(1.5px)",
             };
         }
 
