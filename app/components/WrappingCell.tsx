@@ -35,15 +35,11 @@ export default function WrappingCell({ data, isDiag, animate, cols, rows }: Wrap
             transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
             className="p-1.5 md:p-2 will-change-transform"
         >
-            <motion.div
-                initial={{
+            <div
+                style={{
                     borderRadius: isDiag ? "50%" : "20px",
                 }}
-                animate={{
-                    borderRadius: isDiag ? "50%" : "20px",
-                }}
-                transition={{ duration: 0.4, ease: "easeInOut" }}
-                className="relative w-full h-full overflow-hidden rounded-[20px] border border-white/5 bg-zinc-950/20 shadow-2xl"
+                className="relative w-full h-full overflow-hidden border border-white/5 bg-zinc-950/20 shadow-2xl"
             >
                 <Image
                     src={data.image.src}
@@ -51,8 +47,10 @@ export default function WrappingCell({ data, isDiag, animate, cols, rows }: Wrap
                     fill
                     sizes="(max-width: 768px) 50vw, 25vw"
                     className="object-cover"
+                    decoding="async"
+                    loading="eager"
                 />
-            </motion.div>
+            </div>
         </motion.div>
     );
 }
