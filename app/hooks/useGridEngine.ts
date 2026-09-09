@@ -128,11 +128,24 @@ export function useGridEngine(
     const gridImagesRef = useRef(gridImages);
     const poolRef = useRef(pool);
     const timeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+    const preloadedUrlsRef = useRef<Set<string>>(new Set());
 
     useEffect(() => {
         gridImagesRef.current = gridImages;
         poolRef.current = pool;
     }, [gridImages, pool]);
+
+    // Preload pooled images once so incoming slides do not hitch on frame 1
+    useEffect(() => {
+        if (typeof window === "undefined") return;
+        for (const img of pool) {
+            if (!img.src || preloadedUrlsRef.current.has(img.src)) continue;
+            preloadedUrlsRef.current.add(img.src);
+            const preloader = new window.Image();
+            preloader.decoding = "async";
+            preloader.src = img.src;
+        }
+    }, [pool]);
 
     const hasPool = pool.length > 0;
 
