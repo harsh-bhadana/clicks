@@ -35,7 +35,7 @@ export default function GridSlot({
                 boxShadow: "0 20px 40px -15px rgba(0, 0, 0, 0.7)",
             }}
             onClick={onClick}
-            className="relative w-full h-full overflow-hidden rounded-[20px] border border-white/5 bg-zinc-950/20 group cursor-pointer"
+            className="relative w-full h-full overflow-hidden rounded-[20px] border border-white/5 bg-zinc-950/20 group cursor-pointer will-change-transform"
         >
             <Image
                 src={image.src}
@@ -43,6 +43,8 @@ export default function GridSlot({
                 fill
                 sizes="(max-width: 768px) 50vw, 25vw"
                 className="object-cover transition-transform duration-500 group-hover:scale-105"
+                decoding="async"
+                loading={index < 6 ? undefined : "eager"}
                 priority={index < 6}
             />
         </motion.div>
