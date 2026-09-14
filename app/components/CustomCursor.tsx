@@ -12,6 +12,7 @@ import { motion, useSpring, useMotionValue } from "framer-motion";
  * a contextual label (e.g., "view", "next", "prev").
  */
 export default function CustomCursor() {
+    const [isFinePointer, setIsFinePointer] = useState(true);
     const [isVisible, setIsVisible] = useState(false);
     const [isHoveringImage, setIsHoveringImage] = useState(false);
     const [cursorLabel, setCursorLabel] = useState("");
@@ -24,6 +25,13 @@ export default function CustomCursor() {
     const cursorY = useSpring(mouseY, springConfig);
 
     useEffect(() => {
+        if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+            const matches = window.matchMedia("(pointer: fine)").matches;
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setIsFinePointer(matches);
+            if (!matches) return;
+        }
+
         let lastTarget: HTMLElement | null = null;
 
         const resetHover = () => {
@@ -101,7 +109,7 @@ export default function CustomCursor() {
         };
     }, [mouseX, mouseY]);
 
-    if (!isVisible) return null;
+    if (!isFinePointer || !isVisible) return null;
 
     return (
         <motion.div
