@@ -33,7 +33,7 @@ export default function WrappingCell({ data, isDiag, animate, cols, rows }: Wrap
             }}
             animate={animate}
             transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1] }}
-            className="p-1.5 md:p-2 will-change-transform"
+            className="p-1 md:p-2 will-change-transform"
         >
             <div
                 style={{
@@ -45,7 +45,7 @@ export default function WrappingCell({ data, isDiag, animate, cols, rows }: Wrap
                     src={data.image.src}
                     alt={data.image.metadata?.title || "Photo"}
                     fill
-                    sizes="(max-width: 768px) 50vw, 25vw"
+                    sizes="(max-width: 768px) 34vw, 25vw"
                     className="object-cover"
                     decoding="async"
                     loading="eager"

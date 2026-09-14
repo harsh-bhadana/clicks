@@ -70,7 +70,7 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
     const wrappingCell = getWrappingCell();
 
     return (
-        <main className="w-screen h-screen bg-black text-white selection:bg-purple-500/30 overflow-hidden md:cursor-none relative font-sans flex items-center justify-center">
+        <main className="w-screen h-[100dvh] bg-black text-white selection:bg-purple-500/30 overflow-hidden md:cursor-none relative font-sans flex flex-col items-center justify-center">
             <CustomCursor />
 
             {/* Ambient background glows */}
@@ -144,7 +144,7 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
                                               },
                                           }
                                 }
-                                className="p-1.5 md:p-2 will-change-transform"
+                                className="p-1 md:p-2 will-change-transform"
                             >
                                 <GridSlot
                                     image={img}
