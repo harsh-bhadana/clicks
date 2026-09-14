@@ -34,14 +34,15 @@ export default function GridSlot({
                 borderColor: "rgba(255, 255, 255, 0.15)",
                 boxShadow: "0 20px 40px -15px rgba(0, 0, 0, 0.7)",
             }}
+            whileTap={{ scale: 0.96 }}
             onClick={onClick}
-            className="relative w-full h-full overflow-hidden rounded-[20px] border border-white/5 bg-zinc-950/20 group cursor-pointer will-change-transform"
+            className="relative w-full h-full overflow-hidden rounded-xl md:rounded-[20px] border border-white/5 bg-zinc-950/20 group cursor-pointer will-change-transform"
         >
             <Image
                 src={image.src}
                 alt={meta.title || "Photo"}
                 fill
-                sizes="(max-width: 768px) 50vw, 25vw"
+                sizes="(max-width: 768px) 34vw, 25vw"
                 className="object-cover transition-transform duration-500 group-hover:scale-105"
                 decoding="async"
                 loading={index < 6 ? undefined : "eager"}
