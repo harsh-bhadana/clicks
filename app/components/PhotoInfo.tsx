@@ -38,7 +38,7 @@ export default function PhotoInfo({ metadata, isVisible }: PhotoInfoProps) {
                     onClick={(e) => e.stopPropagation()}
                     className="absolute bottom-0 left-0 right-0 z-30 pointer-events-auto"
                 >
-                    <div className="mx-auto max-w-3xl px-8 pb-8 pt-10 bg-gradient-to-t from-black/98 via-black/90 to-black/0 backdrop-blur-[2px]">
+                    <div className="mx-auto max-w-3xl px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-8 md:px-8 md:pb-8 md:pt-10 bg-gradient-to-t from-black/98 via-black/90 to-black/0 backdrop-blur-[2px]">
                         {/* Title & Location */}
                         {metadata.title && (
                             <h2 className="text-lg font-light text-white tracking-wide mb-1">
