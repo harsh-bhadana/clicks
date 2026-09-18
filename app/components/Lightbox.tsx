@@ -30,6 +30,30 @@ export default function Lightbox({
     preloadUrls,
 }: LightboxProps) {
     const [showInfo, setShowInfo] = useState(false);
+    const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+    const handleTouchStart = (e: React.TouchEvent) => {
+        const touch = e.touches[0];
+        if (!touch) return;
+        touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+    };
+
+    const handleTouchEnd = (e: React.TouchEvent) => {
+        const start = touchStartRef.current;
+        const touch = e.changedTouches[0];
+        touchStartRef.current = null;
+        if (!start || !touch) return;
+
+        const dx = touch.clientX - start.x;
+        const dy = touch.clientY - start.y;
+
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+            if (dx < 0) onNext();
+            else onPrev();
+        } else if (dy > 80 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+            onClose();
+        }
+    };
 
     // Body scroll lock
     useEffect(() => {
@@ -73,7 +97,9 @@ export default function Lightbox({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.4 }}
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/98 backdrop-blur-2xl select-none cursor-none"
+            onTouchStart={handleTouchStart}
+            onTouchEnd={handleTouchEnd}
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/98 backdrop-blur-2xl select-none md:cursor-none"
         >
             {/* Preload adjacent images */}
             {preloadUrls?.prev && <link rel="preload" as="image" href={preloadUrls.prev} />}
