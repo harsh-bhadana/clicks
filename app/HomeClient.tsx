@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { Pause, Play } from "lucide-react";
 import CustomCursor from "./components/CustomCursor";
 import Lightbox from "./components/Lightbox";
 import GridSlot from "./components/GridSlot";
@@ -17,6 +18,7 @@ interface HomeClientProps {
 
 export default function HomeClient({ initialImages }: HomeClientProps) {
     const [selectedProject, setSelectedProject] = useState<GalleryImage | null>(null);
+    const [isPaused, setIsPaused] = useState(false);
     const [gridDimensions, setGridDimensions] = useState({ cols: 4, rows: 3 });
 
     useEffect(() => {
@@ -44,7 +46,7 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
         getCellBorderRadius,
         getWrappingCellAnimation,
         getWrappingCell,
-    } = useGridEngine(initialImages, !!selectedProject, cols, rows);
+    } = useGridEngine(initialImages, !!selectedProject || isPaused, cols, rows);
 
     const { glowColor1, glowColor2 } = useGlowColors(shiftCount);
 
@@ -169,6 +171,24 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
                     )}
                 </motion.div>
             </section>
+
+            {/* Mobile Pause / Play Toggle */}
+            <button
+                type="button"
+                onClick={() => setIsPaused((prev) => !prev)}
+                aria-label={isPaused ? "Resume grid animation" : "Pause grid animation"}
+                className="md:hidden relative z-10 mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-full border border-white/10 bg-zinc-950/70 text-[11px] font-mono uppercase tracking-widest text-zinc-300 active:scale-95 transition-transform"
+            >
+                {isPaused ? (
+                    <>
+                        <Play className="w-3.5 h-3.5" /> Play
+                    </>
+                ) : (
+                    <>
+                        <Pause className="w-3.5 h-3.5" /> Pause
+                    </>
+                )}
+            </button>
 
             {/* Lightbox details popup */}
             <AnimatePresence>
