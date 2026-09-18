@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import Image from "next/image";
-import { Info } from "lucide-react";
+import { Info, X } from "lucide-react";
 import PhotoInfo from "./PhotoInfo";
 import type { GalleryImage } from "../types";
 
@@ -150,6 +150,18 @@ export default function Lightbox({
                 />
             </div>
 
+            {/* Mobile Close Button */}
+            <button
+                onClick={(e) => {
+                    e.stopPropagation();
+                    onClose();
+                }}
+                aria-label="Close lightbox"
+                className="md:hidden absolute top-[max(1rem,env(safe-area-inset-top))] right-4 z-30 h-10 w-10 rounded-full border border-white/15 bg-zinc-950/60 backdrop-blur-md text-zinc-300 active:scale-95 flex items-center justify-center shadow-lg pointer-events-auto"
+            >
+                <X className="h-5 w-5" />
+            </button>
+
             {/* Minimal Info Button */}
             <button
                 onClick={(e) => {
@@ -157,7 +169,7 @@ export default function Lightbox({
                     setShowInfo((prev) => !prev);
                 }}
                 data-cursor="info"
-                className="absolute bottom-6 left-6 z-30 h-10 w-10 rounded-full border border-white/10 bg-zinc-950/40 backdrop-blur-md text-zinc-400 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-lg active:scale-95 pointer-events-auto"
+                className="absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-6 z-30 h-10 w-10 rounded-full border border-white/10 bg-zinc-950/40 backdrop-blur-md text-zinc-400 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-lg active:scale-95 pointer-events-auto"
                 title="Toggle Info"
             >
                 <Info className="h-5 w-5" />
@@ -165,7 +177,7 @@ export default function Lightbox({
 
             {/* Subtle Counter */}
             {totalImages != null && totalImages > 0 && currentIndex != null && currentIndex > 0 && (
-                <div className="absolute bottom-8 right-6 z-30 text-[11px] font-mono tracking-widest text-zinc-500 select-none pointer-events-none">
+                <div className="absolute bottom-[max(2rem,env(safe-area-inset-bottom))] right-6 z-30 text-[11px] font-mono tracking-widest text-zinc-500 select-none pointer-events-none">
                     {currentIndex} / {totalImages}
                 </div>
             )}
