@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import Image from "next/image";
 import { Info, X } from "lucide-react";
 import PhotoInfo from "./PhotoInfo";
@@ -20,6 +20,24 @@ interface LightboxProps {
     preloadUrls?: { prev?: string; next?: string };
 }
 
+const slideVariants = {
+    enter: (dir: number) => ({
+        x: dir === 0 ? 0 : dir > 0 ? 48 : -48,
+        opacity: 0,
+        scale: dir === 0 ? 0.92 : 0.97,
+    }),
+    center: {
+        x: 0,
+        opacity: 1,
+        scale: 1,
+    },
+    exit: (dir: number) => ({
+        x: dir === 0 ? 0 : dir > 0 ? -48 : 48,
+        opacity: 0,
+        scale: dir === 0 ? 0.94 : 0.97,
+    }),
+};
+
 export default function Lightbox({
     image,
     onClose,
@@ -30,7 +48,25 @@ export default function Lightbox({
     preloadUrls,
 }: LightboxProps) {
     const [showInfo, setShowInfo] = useState(false);
+    const [direction, setDirection] = useState(0);
+    const [prevImageKey, setPrevImageKey] = useState(image?.pathname ?? image?.id);
     const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+    const imageKey = image?.pathname ?? image?.id;
+    if (imageKey !== prevImageKey) {
+        setPrevImageKey(imageKey);
+        if (showInfo) setShowInfo(false);
+    }
+
+    const handlePrev = useCallback(() => {
+        setDirection(-1);
+        onPrev();
+    }, [onPrev]);
+
+    const handleNext = useCallback(() => {
+        setDirection(1);
+        onNext();
+    }, [onNext]);
 
     const handleTouchStart = (e: React.TouchEvent) => {
         const touch = e.touches[0];
@@ -48,8 +84,8 @@ export default function Lightbox({
         const dy = touch.clientY - start.y;
 
         if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-            if (dx < 0) onNext();
-            else onPrev();
+            if (dx < 0) handleNext();
+            else handlePrev();
         } else if (dy > 80 && Math.abs(dy) > Math.abs(dx) * 1.2) {
             onClose();
         }
@@ -72,20 +108,13 @@ export default function Lightbox({
         if (!image) return;
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === "Escape") onClose();
-            if (e.key === "ArrowLeft") onPrev();
-            if (e.key === "ArrowRight") onNext();
+            if (e.key === "ArrowLeft") handlePrev();
+            if (e.key === "ArrowRight") handleNext();
             if (e.key === "i" || e.key === "I") setShowInfo((prev) => !prev);
         };
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [image, onClose, onPrev, onNext]);
-
-    // Reset info panel when image changes (ref-based to avoid setState in effect)
-    const prevImageIdRef = useRef(image?.id);
-    if (image?.id !== prevImageIdRef.current) {
-        prevImageIdRef.current = image?.id;
-        if (showInfo) setShowInfo(false);
-    }
+    }, [image, onClose, handlePrev, handleNext]);
 
     if (!image) return null;
 
@@ -96,10 +125,10 @@ export default function Lightbox({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.4 }}
+            transition={{ duration: 0.28, ease: "easeOut" }}
             onTouchStart={handleTouchStart}
             onTouchEnd={handleTouchEnd}
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/98 backdrop-blur-2xl select-none md:cursor-none"
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 select-none md:cursor-none"
         >
             {/* Preload adjacent images */}
             {preloadUrls?.prev && <link rel="preload" as="image" href={preloadUrls.prev} />}
@@ -111,10 +140,10 @@ export default function Lightbox({
                 <div
                     onClick={(e) => {
                         e.stopPropagation();
-                        onPrev();
+                        handlePrev();
                     }}
                     data-cursor="previous"
-                    className="h-full w-[25vw] min-w-[60px] cursor-pointer pointer-events-auto"
+                    className="h-full w-[22vw] min-w-[56px] cursor-pointer pointer-events-auto"
                 />
 
                 {/* Center Area -> Back */}
@@ -124,29 +153,52 @@ export default function Lightbox({
                         onClose();
                     }}
                     data-cursor="back"
-                    className="h-full flex-1 flex items-center justify-center cursor-pointer pointer-events-auto"
+                    className="h-full flex-1 flex items-center justify-center cursor-pointer pointer-events-auto px-2 py-16 md:py-20"
                 >
-                    {/* Centered Image Container */}
-                    <div className="relative w-full h-full max-w-[85vw] max-h-[80vh] flex items-center justify-center pointer-events-none">
-                        <Image
-                            src={image.src}
-                            alt={metadata.title || "Photo"}
-                            fill
-                            className="object-contain"
-                            priority
-                            unoptimized
-                        />
-                    </div>
+                    {/* Centered Animated Image Stage */}
+                    <motion.div
+                        initial={{ scale: 0.92, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={{ scale: 0.94, opacity: 0 }}
+                        transition={{ type: "spring", stiffness: 280, damping: 28 }}
+                        className="relative w-full h-full max-w-[92vw] md:max-w-[82vw] max-h-[76vh] flex items-center justify-center pointer-events-none"
+                    >
+                        <AnimatePresence mode="popLayout" custom={direction} initial={false}>
+                            <motion.div
+                                key={image.pathname || image.id}
+                                custom={direction}
+                                variants={slideVariants}
+                                initial="enter"
+                                animate="center"
+                                exit="exit"
+                                transition={{
+                                    duration: 0.32,
+                                    ease: [0.22, 1, 0.36, 1],
+                                }}
+                                className="relative w-full h-full flex items-center justify-center will-change-transform"
+                            >
+                                <Image
+                                    src={image.src}
+                                    alt={metadata.title || "Photo"}
+                                    fill
+                                    sizes="(max-width: 768px) 92vw, 82vw"
+                                    className="object-contain rounded-lg md:rounded-xl drop-shadow-[0_24px_60px_rgba(0,0,0,0.85)]"
+                                    priority
+                                    unoptimized
+                                />
+                            </motion.div>
+                        </AnimatePresence>
+                    </motion.div>
                 </div>
 
                 {/* Right Area -> Next */}
                 <div
                     onClick={(e) => {
                         e.stopPropagation();
-                        onNext();
+                        handleNext();
                     }}
                     data-cursor="next"
-                    className="h-full w-[25vw] min-w-[60px] cursor-pointer pointer-events-auto"
+                    className="h-full w-[22vw] min-w-[56px] cursor-pointer pointer-events-auto"
                 />
             </div>
 

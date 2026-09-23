@@ -192,20 +192,31 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
 
             {/* Lightbox details popup */}
             <AnimatePresence>
-                {selectedProject && (
-                    <Lightbox
-                        image={selectedProject}
-                        onClose={() => setSelectedProject(null)}
-                        onPrev={handlePrevPhoto}
-                        onNext={handleNextPhoto}
-                        totalImages={initialImages.length}
-                        currentIndex={
-                            initialImages.findIndex(
-                                (img) => img.pathname === selectedProject.pathname
-                            ) + 1
-                        }
-                    />
-                )}
+                {selectedProject &&
+                    (() => {
+                        const selectedIdx = initialImages.findIndex(
+                            (img) => img.pathname === selectedProject.pathname
+                        );
+                        const len = initialImages.length;
+                        const preloadUrls =
+                            len > 1 && selectedIdx >= 0
+                                ? {
+                                      prev: initialImages[(selectedIdx - 1 + len) % len]?.src,
+                                      next: initialImages[(selectedIdx + 1) % len]?.src,
+                                  }
+                                : undefined;
+                        return (
+                            <Lightbox
+                                image={selectedProject}
+                                onClose={() => setSelectedProject(null)}
+                                onPrev={handlePrevPhoto}
+                                onNext={handleNextPhoto}
+                                totalImages={len}
+                                currentIndex={selectedIdx + 1}
+                                preloadUrls={preloadUrls}
+                            />
+                        );
+                    })()}
             </AnimatePresence>
         </main>
     );
