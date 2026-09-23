@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import Image from "next/image";
-import { Info, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Info, X } from "lucide-react";
 import PhotoInfo from "./PhotoInfo";
 import type { GalleryImage } from "../types";
 
@@ -202,37 +202,80 @@ export default function Lightbox({
                 />
             </div>
 
-            {/* Mobile Close Button */}
-            <button
-                onClick={(e) => {
-                    e.stopPropagation();
-                    onClose();
-                }}
-                aria-label="Close lightbox"
-                className="md:hidden absolute top-[max(1rem,env(safe-area-inset-top))] right-4 z-30 h-10 w-10 rounded-full border border-white/15 bg-zinc-950/60 backdrop-blur-md text-zinc-300 active:scale-95 flex items-center justify-center shadow-lg pointer-events-auto"
-            >
-                <X className="h-5 w-5" />
-            </button>
-
-            {/* Minimal Info Button */}
-            <button
-                onClick={(e) => {
-                    e.stopPropagation();
-                    setShowInfo((prev) => !prev);
-                }}
-                data-cursor="info"
-                className="absolute bottom-[max(1.5rem,env(safe-area-inset-bottom))] left-6 z-30 h-10 w-10 rounded-full border border-white/10 bg-zinc-950/40 backdrop-blur-md text-zinc-400 hover:text-white flex items-center justify-center transition-all cursor-pointer shadow-lg active:scale-95 pointer-events-auto"
-                title="Toggle Info"
-            >
-                <Info className="h-5 w-5" />
-            </button>
-
-            {/* Subtle Counter */}
-            {totalImages != null && totalImages > 0 && currentIndex != null && currentIndex > 0 && (
-                <div className="absolute bottom-[max(2rem,env(safe-area-inset-bottom))] right-6 z-30 text-[11px] font-mono tracking-widest text-zinc-500 select-none pointer-events-none">
-                    {currentIndex} / {totalImages}
+            {/* Top Bar: Subtle Title & Close Button */}
+            <div className="absolute top-0 left-0 right-0 z-40 flex items-center justify-between gap-4 px-4 md:px-6 pt-[max(1rem,env(safe-area-inset-top))] pointer-events-none">
+                <div className="min-w-0 truncate text-xs md:text-sm font-light tracking-wide text-zinc-300/90">
+                    {metadata.title || ""}
                 </div>
-            )}
+                <button
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        onClose();
+                    }}
+                    data-cursor="back"
+                    aria-label="Close lightbox"
+                    className="h-9 w-9 md:h-10 md:w-10 shrink-0 rounded-full border border-white/15 bg-zinc-950/75 text-zinc-300 hover:text-white hover:border-white/30 active:scale-95 transition-all flex items-center justify-center shadow-lg cursor-pointer pointer-events-auto"
+                    title="Close (Esc)"
+                >
+                    <X className="h-4 w-4 md:h-5 md:w-5" />
+                </button>
+            </div>
+
+            {/* Unified Bottom Floating Pill Toolbar */}
+            <div className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 rounded-full border border-white/12 bg-zinc-950/85 px-2 py-1.5 shadow-2xl pointer-events-auto">
+                <button
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        handlePrev();
+                    }}
+                    data-cursor="previous"
+                    aria-label="Previous photo"
+                    className="h-9 w-9 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
+                    title="Previous (Left Arrow)"
+                >
+                    <ChevronLeft className="h-4 w-4" />
+                </button>
+
+                <button
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        setShowInfo((prev) => !prev);
+                    }}
+                    data-cursor="info"
+                    aria-label="Toggle photo info"
+                    aria-pressed={showInfo}
+                    className={`h-9 w-9 rounded-full active:scale-95 transition-all flex items-center justify-center cursor-pointer ${
+                        showInfo
+                            ? "bg-white/15 text-white"
+                            : "text-zinc-400 hover:text-white hover:bg-white/10"
+                    }`}
+                    title="Toggle Info (I)"
+                >
+                    <Info className="h-4 w-4" />
+                </button>
+
+                {totalImages != null &&
+                    totalImages > 0 &&
+                    currentIndex != null &&
+                    currentIndex > 0 && (
+                        <div className="px-2.5 text-[11px] font-mono tracking-widest text-zinc-300 select-none whitespace-nowrap">
+                            {currentIndex} / {totalImages}
+                        </div>
+                    )}
+
+                <button
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        handleNext();
+                    }}
+                    data-cursor="next"
+                    aria-label="Next photo"
+                    className="h-9 w-9 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
+                    title="Next (Right Arrow)"
+                >
+                    <ChevronRight className="h-4 w-4" />
+                </button>
+            </div>
 
             {/* EXIF / Metadata overlay */}
             <PhotoInfo metadata={metadata} isVisible={showInfo} />
