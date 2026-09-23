@@ -23,9 +23,9 @@ export default function AmbientGlow({ glowColor1, glowColor2, isShifting }: Ambi
                 }}
                 transition={glowTransition}
                 style={{
-                    background: `radial-gradient(circle, ${glowColor1} 0%, transparent 70%)`,
+                    background: `radial-gradient(ellipse closest-side, ${glowColor1} 0%, transparent 100%)`,
                 }}
-                className="absolute top-1/4 left-1/4 -translate-y-1/2 w-[65vw] h-[55vh] rounded-full pointer-events-none will-change-[transform,opacity]"
+                className="absolute top-1/4 left-1/4 -translate-y-1/2 w-[70vw] h-[70vh] rounded-full pointer-events-none will-change-[transform,opacity]"
             />
             <motion.div
                 animate={{
@@ -34,9 +34,9 @@ export default function AmbientGlow({ glowColor1, glowColor2, isShifting }: Ambi
                 }}
                 transition={glowTransition}
                 style={{
-                    background: `radial-gradient(circle, ${glowColor2} 0%, transparent 70%)`,
+                    background: `radial-gradient(ellipse closest-side, ${glowColor2} 0%, transparent 100%)`,
                 }}
-                className="absolute bottom-1/4 right-1/4 translate-y-1/2 w-[65vw] h-[55vh] rounded-full pointer-events-none will-change-[transform,opacity]"
+                className="absolute bottom-1/4 right-1/4 translate-y-1/2 w-[70vw] h-[70vh] rounded-full pointer-events-none will-change-[transform,opacity]"
             />
         </>
     );
