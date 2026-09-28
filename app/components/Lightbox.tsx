@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import Image from "next/image";
-import { ChevronLeft, ChevronRight, Info, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Info, Share2, X } from "lucide-react";
 import PhotoInfo from "./PhotoInfo";
 import type { GalleryImage } from "../types";
 
@@ -48,6 +48,7 @@ export default function Lightbox({
     preloadUrls,
 }: LightboxProps) {
     const [showInfo, setShowInfo] = useState(false);
+    const [copied, setCopied] = useState(false);
     const [direction, setDirection] = useState(0);
     const [prevImageKey, setPrevImageKey] = useState(image?.pathname ?? image?.id);
     const touchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -56,7 +57,31 @@ export default function Lightbox({
     if (imageKey !== prevImageKey) {
         setPrevImageKey(imageKey);
         if (showInfo) setShowInfo(false);
+        if (copied) setCopied(false);
     }
+
+    const handleShare = useCallback(async () => {
+        if (!image || typeof window === "undefined") return;
+        const shareUrl = `${window.location.origin}/photo/${image.id}`;
+        const shareTitle = image.metadata?.title || "Clicks Photo";
+
+        if (navigator.share) {
+            try {
+                await navigator.share({ title: shareTitle, url: shareUrl });
+                return;
+            } catch {
+                // User cancelled or share unavailable — fall through to clipboard
+            }
+        }
+
+        try {
+            await navigator.clipboard.writeText(shareUrl);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1800);
+        } catch {
+            // Ignore clipboard errors in restricted contexts
+        }
+    }, [image]);
 
     const handlePrev = useCallback(() => {
         setDirection(-1);
@@ -253,6 +278,22 @@ export default function Lightbox({
                     title="Toggle Info (I)"
                 >
                     <Info className="h-4 w-4" />
+                </button>
+
+                <button
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        void handleShare();
+                    }}
+                    aria-label={copied ? "Link copied" : "Share photo"}
+                    className="h-9 w-9 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
+                    title={copied ? "Link copied!" : "Share / Copy link"}
+                >
+                    {copied ? (
+                        <Check className="h-4 w-4 text-emerald-400" />
+                    ) : (
+                        <Share2 className="h-4 w-4" />
+                    )}
                 </button>
 
                 {totalImages != null &&
