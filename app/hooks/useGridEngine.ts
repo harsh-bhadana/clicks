@@ -460,6 +460,26 @@ export function useGridEngine(
         }
     };
 
+    const shuffleGrid = () => {
+        timeoutsRef.current.forEach(clearTimeout);
+        timeoutsRef.current = [];
+        isAnimatingRef.current = false;
+
+        setState((prev) => {
+            const combined = getUniqueImages([...prev.gridImages, ...prev.pool]);
+            if (combined.length === 0) return prev;
+            const shuffled = shuffle(combined);
+            return {
+                gridImages: shuffled.slice(0, 12),
+                pool: shuffled.slice(12),
+                shiftInfo: null,
+                morphInfo: null,
+                incomingImage: null,
+                shiftCount: prev.shiftCount + 1,
+            };
+        });
+    };
+
     return {
         gridImages,
         shiftInfo,
@@ -469,5 +489,6 @@ export function useGridEngine(
         getCellBorderRadius,
         getWrappingCellAnimation,
         getWrappingCell,
+        shuffleGrid,
     };
 }
