@@ -75,6 +75,13 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
         <main className="w-screen h-[100dvh] bg-black text-white selection:bg-purple-500/30 overflow-hidden md:cursor-none relative font-sans flex flex-col items-center justify-center">
             <CustomCursor />
 
+            {/* Minimal brand wordmark */}
+            <header className="absolute top-[max(1.25rem,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 md:left-6 md:translate-x-0 z-20 pointer-events-none select-none">
+                <span className="text-[11px] font-mono uppercase tracking-[0.4em] text-white/40">
+                    Clicks
+                </span>
+            </header>
+
             {/* Ambient background glows */}
             <AmbientGlow glowColor1={glowColor1} glowColor2={glowColor2} isShifting={!!morphInfo} />
 
