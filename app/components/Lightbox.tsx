@@ -212,7 +212,7 @@ export default function Lightbox({
                         e.stopPropagation();
                         onClose();
                     }}
-                    data-cursor="back"
+                    data-cursor-ignore
                     aria-label="Close lightbox"
                     className="h-9 w-9 md:h-10 md:w-10 shrink-0 rounded-full border border-white/15 bg-zinc-950/75 text-zinc-300 hover:text-white hover:border-white/30 active:scale-95 transition-all flex items-center justify-center shadow-lg cursor-pointer pointer-events-auto"
                     title="Close (Esc)"
@@ -222,13 +222,15 @@ export default function Lightbox({
             </div>
 
             {/* Unified Bottom Floating Pill Toolbar */}
-            <div className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 rounded-full border border-white/12 bg-zinc-950/85 px-2 py-1.5 shadow-2xl pointer-events-auto">
+            <div
+                data-cursor-ignore
+                className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 rounded-full border border-white/12 bg-zinc-950/85 px-2 py-1.5 shadow-2xl pointer-events-auto"
+            >
                 <button
                     onClick={(e) => {
                         e.stopPropagation();
                         handlePrev();
                     }}
-                    data-cursor="previous"
                     aria-label="Previous photo"
                     className="h-9 w-9 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
                     title="Previous (Left Arrow)"
@@ -241,7 +243,6 @@ export default function Lightbox({
                         e.stopPropagation();
                         setShowInfo((prev) => !prev);
                     }}
-                    data-cursor="info"
                     aria-label="Toggle photo info"
                     aria-pressed={showInfo}
                     className={`h-9 w-9 rounded-full active:scale-95 transition-all flex items-center justify-center cursor-pointer ${
@@ -268,7 +269,6 @@ export default function Lightbox({
                         e.stopPropagation();
                         handleNext();
                     }}
-                    data-cursor="next"
                     aria-label="Next photo"
                     className="h-9 w-9 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
                     title="Next (Right Arrow)"

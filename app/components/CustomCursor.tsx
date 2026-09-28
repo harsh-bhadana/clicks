@@ -46,6 +46,12 @@ export default function CustomCursor() {
                 return;
             }
 
+            if (target.closest("[data-cursor-ignore]")) {
+                setIsHoveringImage(false);
+                setCursorLabel("");
+                return;
+            }
+
             const interactive =
                 target.closest("[data-cursor]") ||
                 target.closest(".cursor-pointer") ||
