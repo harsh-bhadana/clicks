@@ -38,14 +38,14 @@ export default function PhotoInfo({ metadata, isVisible }: PhotoInfoProps) {
                     onClick={(e) => e.stopPropagation()}
                     className="absolute bottom-0 left-0 right-0 z-30 pointer-events-auto"
                 >
-                    <div className="mx-auto max-w-2xl px-5 pb-[max(5.25rem,calc(env(safe-area-inset-bottom)+4.75rem))] pt-12 md:px-8 bg-gradient-to-t from-black via-black/92 to-transparent">
+                    <div className="mx-auto max-w-2xl px-5 pb-[max(5.25rem,calc(env(safe-area-inset-bottom)+4.75rem))] pt-16 md:px-8 bg-gradient-to-t from-black via-black/95 via-60% to-transparent">
                         {/* Title & Location */}
                         {metadata.title && (
-                            <h2 className="text-lg font-light text-white tracking-wide mb-1">
+                            <h2 className="text-lg font-light text-white tracking-wide mb-1 drop-shadow-sm">
                                 {metadata.title}
                             </h2>
                         )}
-                        <div className="flex items-center gap-4 text-zinc-500 text-xs font-mono tracking-wider mb-5">
+                        <div className="flex items-center gap-4 text-zinc-300 text-xs font-mono tracking-wider mb-5">
                             {metadata.location && (
                                 <span className="flex items-center gap-1.5">
                                     <MapPin className="w-3 h-3" />
