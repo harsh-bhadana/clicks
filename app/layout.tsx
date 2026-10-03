@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Geist, Geist_Mono, Inter } from "next/font/google";
+import { Geist, Geist_Mono, Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -20,8 +20,8 @@ const inter = Inter({
     display: "swap",
 });
 
-const displayFont = Cormorant_Garamond({
-    variable: "--font-cormorant",
+const displayFont = Space_Grotesk({
+    variable: "--font-space-grotesk",
     subsets: ["latin"],
     weight: ["300", "400", "500"],
     display: "swap",
