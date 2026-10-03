@@ -15,7 +15,7 @@ export default function Loading() {
                 initial={{ opacity: 0.35 }}
                 animate={{ opacity: [0.35, 0.85, 0.35] }}
                 transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
-                className="text-3xl sm:text-5xl md:text-6xl font-light uppercase tracking-[0.42em] text-white/90 pl-[0.42em] select-none"
+                className="font-display text-4xl sm:text-6xl md:text-7xl font-light uppercase tracking-[0.38em] text-white/90 pl-[0.38em] leading-none select-none"
             >
                 Clicks
             </motion.span>

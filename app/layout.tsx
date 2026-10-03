@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Inter } from "next/font/google";
+import { Cormorant_Garamond, Geist, Geist_Mono, Inter } from "next/font/google";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -17,6 +17,13 @@ const geistMono = Geist_Mono({
 const inter = Inter({
     variable: "--font-inter",
     subsets: ["latin"],
+    display: "swap",
+});
+
+const displayFont = Cormorant_Garamond({
+    variable: "--font-cormorant",
+    subsets: ["latin"],
+    weight: ["300", "400", "500"],
     display: "swap",
 });
 
@@ -57,7 +64,7 @@ export default function RootLayout({
     return (
         <html lang="en">
             <body
-                className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} antialiased`}
+                className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} ${displayFont.variable} antialiased`}
             >
                 {children}
             </body>
