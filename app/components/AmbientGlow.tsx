@@ -9,6 +9,13 @@ interface AmbientGlowProps {
     isShifting: boolean;
 }
 
+/**
+ * Dual symmetric radial-gradient ambient glows behind the gallery grid.
+ *
+ * Uses viewport-balanced sizing, both horizontal and vertical centering, and
+ * a soft multi-stop Gaussian-like falloff so the glow reads evenly on both
+ * widescreen desktop and portrait mobile without expensive CSS blur filters.
+ */
 export default function AmbientGlow({ glowColor1, glowColor2, isShifting }: AmbientGlowProps) {
     const [displayedColors, setDisplayedColors] = useState({
         color1: glowColor1,
@@ -25,34 +32,37 @@ export default function AmbientGlow({ glowColor1, glowColor2, isShifting }: Ambi
     const { color1, color2 } = displayedColors;
 
     const glowTransition = {
-        duration: isShifting ? 0.6 : 1.0,
+        duration: isShifting ? 0.65 : 1.05,
         ease: isShifting ? ("easeOut" as const) : ("easeInOut" as const),
     };
 
+    const softRadial = (color: string) =>
+        `radial-gradient(circle closest-side, ${color} 0%, color-mix(in srgb, ${color} 45%, transparent) 38%, color-mix(in srgb, ${color} 12%, transparent) 68%, transparent 100%)`;
+
     return (
-        <>
+        <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
             <motion.div
                 animate={{
-                    scale: isShifting ? 1.25 : 1,
-                    opacity: isShifting ? 0.75 : 0,
+                    scale: isShifting ? 1.18 : 1,
+                    opacity: isShifting ? 0.55 : 0,
                 }}
                 transition={glowTransition}
                 style={{
-                    background: `radial-gradient(ellipse closest-side, ${color1} 0%, transparent 100%)`,
+                    background: softRadial(color1),
                 }}
-                className="absolute top-1/4 left-1/4 -translate-y-1/2 w-[70vw] h-[70vh] rounded-full pointer-events-none will-change-[transform,opacity]"
+                className="absolute top-[28%] left-[32%] -translate-x-1/2 -translate-y-1/2 w-[70vmax] h-[70vmax] rounded-full pointer-events-none will-change-[transform,opacity]"
             />
             <motion.div
                 animate={{
-                    scale: isShifting ? 1.25 : 1,
-                    opacity: isShifting ? 0.75 : 0,
+                    scale: isShifting ? 1.18 : 1,
+                    opacity: isShifting ? 0.55 : 0,
                 }}
                 transition={glowTransition}
                 style={{
-                    background: `radial-gradient(ellipse closest-side, ${color2} 0%, transparent 100%)`,
+                    background: softRadial(color2),
                 }}
-                className="absolute bottom-1/4 right-1/4 translate-y-1/2 w-[70vw] h-[70vh] rounded-full pointer-events-none will-change-[transform,opacity]"
+                className="absolute bottom-[28%] right-[32%] translate-x-1/2 translate-y-1/2 w-[70vmax] h-[70vmax] rounded-full pointer-events-none will-change-[transform,opacity]"
             />
-        </>
+        </div>
     );
 }
