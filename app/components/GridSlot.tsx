@@ -11,6 +11,8 @@ export interface GridSlotProps {
     /** Grid slot index (0-based). Only the first 6 images get priority loading. */
     index: number;
     onClick: () => void;
+    /** Fired when the image finishes loading or errors so the intro overlay can dismiss smoothly. */
+    onImageReady?: () => void;
 }
 
 export default function GridSlot({
@@ -19,6 +21,7 @@ export default function GridSlot({
     isMorphing,
     index,
     onClick,
+    onImageReady,
 }: GridSlotProps) {
     const meta = image.metadata || {};
 
@@ -47,6 +50,8 @@ export default function GridSlot({
                 decoding="async"
                 loading={index < 6 ? undefined : "eager"}
                 priority={index < 6}
+                onLoad={onImageReady}
+                onError={onImageReady}
             />
         </motion.div>
     );

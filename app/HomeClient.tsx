@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Pause, Play, Shuffle } from "lucide-react";
 import CustomCursor from "./components/CustomCursor";
@@ -8,6 +8,7 @@ import Lightbox from "./components/Lightbox";
 import GridSlot from "./components/GridSlot";
 import WrappingCell from "./components/WrappingCell";
 import AmbientGlow from "./components/AmbientGlow";
+import IntroLoader from "./components/IntroLoader";
 import { useGridEngine } from "@/app/hooks/useGridEngine";
 import { useGlowColors } from "@/app/hooks/useGlowColors";
 import type { GalleryImage } from "./types";
@@ -20,6 +21,39 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
     const [selectedProject, setSelectedProject] = useState<GalleryImage | null>(null);
     const [isPaused, setIsPaused] = useState(false);
     const [gridDimensions, setGridDimensions] = useState({ cols: 4, rows: 3 });
+    const [showIntro, setShowIntro] = useState(initialImages.length > 0);
+    const [minElapsed, setMinElapsed] = useState(false);
+    const [loadedCount, setLoadedCount] = useState(0);
+    const loadedKeysRef = useRef<Set<string>>(new Set());
+
+    const expectedInitialCount = Math.min(12, initialImages.length);
+
+    useEffect(() => {
+        if (!showIntro) return;
+        const minTimer = setTimeout(() => setMinElapsed(true), 900);
+        const maxTimer = setTimeout(() => setShowIntro(false), 2400);
+        return () => {
+            clearTimeout(minTimer);
+            clearTimeout(maxTimer);
+        };
+    }, [showIntro]);
+
+    useEffect(() => {
+        if (
+            showIntro &&
+            minElapsed &&
+            (expectedInitialCount === 0 || loadedCount >= expectedInitialCount)
+        ) {
+            const settleTimer = setTimeout(() => setShowIntro(false), 120);
+            return () => clearTimeout(settleTimer);
+        }
+    }, [showIntro, minElapsed, loadedCount, expectedInitialCount]);
+
+    const handleImageReady = useCallback((key: string) => {
+        if (loadedKeysRef.current.has(key)) return;
+        loadedKeysRef.current.add(key);
+        setLoadedCount(loadedKeysRef.current.size);
+    }, []);
 
     useEffect(() => {
         const handleResize = () => {
@@ -47,7 +81,10 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
         getWrappingCellAnimation,
         getWrappingCell,
         shuffleGrid,
-    } = useGridEngine(initialImages, !!selectedProject || isPaused, cols, rows);
+    } = useGridEngine(initialImages, !!selectedProject || isPaused || showIntro, cols, rows);
+
+    const loadProgress =
+        expectedInitialCount > 0 ? Math.min(1, loadedCount / expectedInitialCount) : 1;
 
     const { glowColor1, glowColor2 } = useGlowColors(shiftCount);
 
@@ -76,12 +113,26 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
         <main className="w-screen h-[100dvh] bg-black text-white selection:bg-purple-500/30 overflow-hidden md:cursor-none relative font-sans flex flex-col items-center justify-center">
             <CustomCursor />
 
+            {/* Smooth intro overlay that blurs out into the grid tiles */}
+            <AnimatePresence>
+                {showIntro && <IntroLoader progress={loadProgress} />}
+            </AnimatePresence>
+
             {/* Minimal brand wordmark */}
-            <header className="absolute top-[max(1.25rem,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 md:left-6 md:translate-x-0 z-20 pointer-events-none select-none">
+            <motion.header
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: showIntro ? 0 : 1, y: showIntro ? -6 : 0 }}
+                transition={{
+                    duration: 0.6,
+                    ease: [0.22, 1, 0.36, 1],
+                    delay: showIntro ? 0 : 0.25,
+                }}
+                className="absolute top-[max(1.25rem,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 md:left-6 md:translate-x-0 z-20 pointer-events-none select-none"
+            >
                 <span className="text-[11px] font-mono uppercase tracking-[0.4em] text-white/40">
                     Clicks
                 </span>
-            </header>
+            </motion.header>
 
             {/* Ambient background glows */}
             <AmbientGlow glowColor1={glowColor1} glowColor2={glowColor2} isShifting={!!morphInfo} />
@@ -89,18 +140,18 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
             {/* ── Grid Content (Rubik's Absolute Layout) ─────────────────────── */}
             <section className="relative z-10 flex items-center justify-center">
                 <motion.div
+                    initial={{ scale: 0.97, opacity: 0 }}
                     animate={{
                         rotateX: 0,
                         rotateY: 0,
                         x: 0,
                         y: 0,
-                        scale: 1,
+                        scale: showIntro ? 0.97 : 1,
+                        opacity: showIntro ? 0 : 1,
                     }}
                     transition={{
-                        type: "spring",
-                        stiffness: 90,
-                        damping: 12,
-                        mass: 1.2,
+                        duration: 0.75,
+                        ease: [0.22, 1, 0.36, 1],
                     }}
                     className="relative w-[96vw] max-w-[96vw] aspect-[3/4] h-auto max-h-[75vh] md:aspect-[4/3] md:w-[100vh] md:max-w-[90vw] md:h-auto md:max-h-[75vh] overflow-hidden rounded-3xl border border-white/5 bg-zinc-950/60 shadow-2xl select-none"
                 >
@@ -111,6 +162,8 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
                         const left = `${col * (100 / cols)}%`;
                         const top = `${row * (100 / rows)}%`;
                         const anim = getCellAnimation(col, row);
+                        const waveDelay = (col + row) * 0.045;
+                        const imgKey = img.pathname || String(img.id);
 
                         return (
                             <motion.div
@@ -125,10 +178,14 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
                                 initial={{
                                     x: 0,
                                     y: 0,
-                                    scale: morphInfo?.type === "diag" ? 0.707 : anim.scale,
-                                    opacity: anim.opacity,
+                                    scale: showIntro
+                                        ? 0.93
+                                        : morphInfo?.type === "diag"
+                                          ? 0.707
+                                          : anim.scale,
+                                    opacity: showIntro ? 0 : anim.opacity,
                                 }}
-                                animate={anim}
+                                animate={showIntro ? { x: 0, y: 0, scale: 0.93, opacity: 0 } : anim}
                                 transition={
                                     shiftInfo
                                         ? {
@@ -148,6 +205,16 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
                                         : {
                                               x: { duration: 0 },
                                               y: { duration: 0 },
+                                              opacity: {
+                                                  duration: 0.55,
+                                                  delay: shiftCount === 0 ? waveDelay : 0,
+                                                  ease: [0.22, 1, 0.36, 1],
+                                              },
+                                              scale: {
+                                                  duration: 0.55,
+                                                  delay: shiftCount === 0 ? waveDelay : 0,
+                                                  ease: [0.22, 1, 0.36, 1],
+                                              },
                                               default: {
                                                   duration: 0.35,
                                                   ease: "easeOut",
@@ -162,6 +229,7 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
                                     isMorphing={!!morphInfo}
                                     index={idx}
                                     onClick={() => setSelectedProject(img)}
+                                    onImageReady={() => handleImageReady(imgKey)}
                                 />
                             </motion.div>
                         );
@@ -181,8 +249,15 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
             </section>
 
             {/* Minimal Grid Controls Pill (Pause / Play + Shuffle) */}
-            <div
+            <motion.div
                 data-cursor-ignore
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: showIntro ? 0 : 1, y: showIntro ? 8 : 0 }}
+                transition={{
+                    duration: 0.6,
+                    ease: [0.22, 1, 0.36, 1],
+                    delay: showIntro ? 0 : 0.35,
+                }}
                 className="relative z-20 mt-5 inline-flex items-center gap-1 rounded-full border border-white/10 bg-zinc-950/75 px-1.5 py-1 shadow-lg"
             >
                 <button
@@ -211,7 +286,7 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
                 >
                     <Shuffle className="w-3 h-3" /> Shuffle
                 </button>
-            </div>
+            </motion.div>
 
             {/* Lightbox details popup */}
             <AnimatePresence>
