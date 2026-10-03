@@ -20,11 +20,20 @@ interface HomeClientProps {
 export default function HomeClient({ initialImages }: HomeClientProps) {
     const [selectedProject, setSelectedProject] = useState<GalleryImage | null>(null);
     const [isPaused, setIsPaused] = useState(false);
+    const [isShuffling, setIsShuffling] = useState(false);
     const [gridDimensions, setGridDimensions] = useState({ cols: 4, rows: 3 });
     const [showIntro, setShowIntro] = useState(initialImages.length > 0);
     const [minElapsed, setMinElapsed] = useState(false);
     const [loadedCount, setLoadedCount] = useState(0);
     const loadedKeysRef = useRef<Set<string>>(new Set());
+    const shuffleTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+    useEffect(() => {
+        return () => {
+            shuffleTimersRef.current.forEach(clearTimeout);
+            shuffleTimersRef.current = [];
+        };
+    }, []);
 
     const expectedInitialCount = Math.min(12, initialImages.length);
 
@@ -81,7 +90,27 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
         getWrappingCellAnimation,
         getWrappingCell,
         shuffleGrid,
-    } = useGridEngine(initialImages, !!selectedProject || isPaused || showIntro, cols, rows);
+    } = useGridEngine(
+        initialImages,
+        !!selectedProject || isPaused || showIntro || isShuffling,
+        cols,
+        rows
+    );
+
+    const handleShuffle = useCallback(() => {
+        if (isShuffling || showIntro) return;
+        setIsShuffling(true);
+
+        const swapTimer = setTimeout(() => {
+            shuffleGrid();
+        }, 520);
+
+        const revealTimer = setTimeout(() => {
+            setIsShuffling(false);
+        }, 620);
+
+        shuffleTimersRef.current = [swapTimer, revealTimer];
+    }, [isShuffling, showIntro, shuffleGrid]);
 
     const loadProgress =
         expectedInitialCount > 0 ? Math.min(1, loadedCount / expectedInitialCount) : 1;
@@ -140,20 +169,22 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
             {/* ── Grid Content (Rubik's Absolute Layout) ─────────────────────── */}
             <section className="relative z-10 flex items-center justify-center">
                 <motion.div
-                    initial={{ scale: 0.97, opacity: 0 }}
+                    initial={{ scale: 0.97, opacity: 0, filter: "blur(0px)" }}
                     animate={{
                         rotateX: 0,
                         rotateY: 0,
                         x: 0,
                         y: 0,
-                        scale: showIntro ? 0.97 : 1,
-                        opacity: showIntro ? 0 : 1,
+                        scale: showIntro ? 0.97 : isShuffling ? 0.96 : 1,
+                        opacity: showIntro || isShuffling ? 0 : 1,
+                        filter: isShuffling ? "blur(20px)" : "blur(0px)",
                     }}
-                    transition={{
-                        duration: 0.75,
-                        ease: [0.22, 1, 0.36, 1],
-                    }}
-                    className="relative w-[96vw] max-w-[96vw] aspect-[3/4] h-auto max-h-[75vh] md:aspect-[4/3] md:w-[100vh] md:max-w-[90vw] md:h-auto md:max-h-[75vh] overflow-hidden rounded-3xl border border-white/5 bg-zinc-950/60 shadow-2xl select-none"
+                    transition={
+                        isShuffling
+                            ? { duration: 0.48, ease: [0.4, 0, 1, 1] }
+                            : { duration: 0.65, ease: [0.22, 1, 0.36, 1] }
+                    }
+                    className="relative w-[96vw] max-w-[96vw] aspect-[3/4] h-auto max-h-[75vh] md:aspect-[4/3] md:w-[100vh] md:max-w-[90vw] md:h-auto md:max-h-[75vh] overflow-hidden rounded-3xl border border-white/5 bg-zinc-950/60 shadow-2xl select-none will-change-[transform,opacity,filter]"
                 >
                     {/* Render the 12 standard cells */}
                     {gridImages.map((img, idx) => {
@@ -279,12 +310,18 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
                 <div className="h-3.5 w-px bg-white/10" aria-hidden="true" />
                 <button
                     type="button"
-                    onClick={shuffleGrid}
+                    onClick={handleShuffle}
+                    disabled={isShuffling}
                     aria-label="Shuffle grid photos"
                     title="Shuffle grid"
-                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-mono uppercase tracking-widest text-zinc-400 hover:text-white hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-mono uppercase tracking-widest text-zinc-400 hover:text-white hover:bg-white/10 active:scale-95 disabled:opacity-50 disabled:pointer-events-none transition-all cursor-pointer"
                 >
-                    <Shuffle className="w-3 h-3" /> Shuffle
+                    <Shuffle
+                        className={`w-3 h-3 transition-transform duration-500 ${
+                            isShuffling ? "rotate-180" : ""
+                        }`}
+                    />{" "}
+                    Shuffle
                 </button>
             </motion.div>
 
