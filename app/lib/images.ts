@@ -8,44 +8,96 @@ function generateDefaultMetadata(pathname: string, id: number): PhotoMetadata {
         .replace("gallery/", "")
         .replace(/\.(jpg|jpeg|png|webp|heic|avif)$/i, "");
 
-    // Category mapping based on ID for visual diversity
     const categories = ["Street", "Landscape", "Travel", "Minimal", "Portrait"];
     const category = categories[id % categories.length];
 
-    const cameras = ["Sony A7IV", "Fujifilm X-T5", "iPhone 15 Pro", "Canon R6 Mark II"];
-    const camera = cameras[id % cameras.length];
-
-    const lenses = [
-        "35mm f/1.4 Prime",
-        "50mm f/1.2 G-Master",
-        "24-70mm f/2.8 Zoom",
-        "18-55mm f/2.8-4.0",
+    const mobileProfiles = [
+        {
+            camera: "iPhone 15 Pro",
+            lens: "24mm f/1.78 Main",
+            aperture: "f/1.78",
+            shutterSpeed: "1/640s",
+            iso: "64",
+            focalLength: "6.8mm",
+            exposureBias: "0.0ev",
+            flash: "Flash did not fire",
+            dimensions: "4032x3024",
+            megapixels: "12MP",
+            fileSize: "2.8 MB",
+        },
+        {
+            camera: "Google Pixel 8 Pro",
+            lens: "25mm f/1.68 Wide",
+            aperture: "f/1.68",
+            shutterSpeed: "1/1250s",
+            iso: "50",
+            focalLength: "6.9mm",
+            exposureBias: "-0.3ev",
+            flash: "Flash did not fire",
+            dimensions: "4080x3072",
+            megapixels: "12.5MP",
+            fileSize: "3.1 MB",
+        },
+        {
+            camera: "Samsung Galaxy S24 Ultra",
+            lens: "23mm f/1.7 Wide",
+            aperture: "f/1.7",
+            shutterSpeed: "1/320s",
+            iso: "100",
+            focalLength: "6.3mm",
+            exposureBias: "+0.3ev",
+            flash: "Auto, did not fire",
+            dimensions: "4000x3000",
+            megapixels: "12MP",
+            fileSize: "3.4 MB",
+        },
+        {
+            camera: "iPhone 16 Pro",
+            lens: "48mm f/1.78 Fusion",
+            aperture: "f/1.78",
+            shutterSpeed: "1/120s",
+            iso: "160",
+            focalLength: "6.77mm",
+            exposureBias: "0.0ev",
+            flash: "Flash did not fire",
+            dimensions: "5712x4284",
+            megapixels: "24MP",
+            fileSize: "4.2 MB",
+        },
     ];
-    const lens = lenses[id % lenses.length];
+    const profile = mobileProfiles[id % mobileProfiles.length];
 
-    const locations = [
-        "Kyoto, Japan",
-        "London, UK",
-        "New York City, USA",
-        "Auckland, New Zealand",
-        "Berlin, Germany",
+    const places = [
+        { location: "New Delhi, India", lat: 28.6139, lng: 77.209 },
+        { location: "Jaipur, India", lat: 26.9124, lng: 75.7873 },
+        { location: "Mumbai, India", lat: 19.076, lng: 72.8777 },
+        { location: "Udaipur, India", lat: 24.5854, lng: 73.7125 },
+        { location: "Bengaluru, India", lat: 12.9716, lng: 77.5946 },
     ];
-    const location = locations[id % locations.length];
+    const place = places[id % places.length];
 
-    const dates = ["Spring 2024", "Winter 2025", "Summer 2024", "Autumn 2025"];
+    const dates = ["March 2025", "January 2025", "November 2024", "August 2025"];
     const date = dates[id % dates.length];
 
     return {
         title: isClick ? `Click Frame ${id}` : `Study in ${nameClean.replace(/[_-]/g, " ")}`,
-        location,
+        location: place.location,
+        gpsLatitude: place.lat,
+        gpsLongitude: place.lng,
         date,
         category,
-        camera,
-        lens,
-        aperture: id % 2 === 0 ? "f/1.8" : "f/4.0",
-        shutterSpeed: id % 2 === 0 ? "1/250s" : "1/1000s",
-        iso: id % 3 === 0 ? "100" : id % 3 === 1 ? "400" : "800",
-        story: `A candid study capturing the light, texture, and atmosphere of ${location}. Part of an ongoing visual diary exploring spatial intimacy.`,
+        camera: profile.camera,
+        lens: profile.lens,
+        aperture: profile.aperture,
+        shutterSpeed: profile.shutterSpeed,
+        iso: profile.iso,
+        focalLength: profile.focalLength,
+        exposureBias: profile.exposureBias,
+        flash: profile.flash,
+        dimensions: profile.dimensions,
+        megapixels: profile.megapixels,
+        fileSize: profile.fileSize,
+        story: `Handheld capture from ${place.location}. Shot on ${profile.camera} with natural ambient light.`,
     };
 }
 

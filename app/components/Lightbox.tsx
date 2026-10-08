@@ -227,10 +227,29 @@ export default function Lightbox({
                 />
             </div>
 
-            {/* Top Bar: Subtle Title & Close Button */}
-            <div className="absolute top-0 left-0 right-0 z-40 flex items-center justify-between gap-4 px-4 md:px-6 pt-[max(1rem,env(safe-area-inset-top))] pointer-events-none">
-                <div className="min-w-0 truncate text-xs md:text-sm font-light tracking-wide text-zinc-300/90">
-                    {metadata.title || ""}
+            {/* Top Bar: Title, Quick Camera Summary & Close Button */}
+            <div className="absolute top-0 left-0 right-0 z-40 flex items-start justify-between gap-4 px-4 md:px-6 pt-[max(1rem,env(safe-area-inset-top))] pointer-events-none">
+                <div className="min-w-0 flex flex-col gap-0.5">
+                    <div className="truncate text-xs md:text-sm tracking-wide text-zinc-200/95">
+                        {metadata.title || ""}
+                    </div>
+                    {(metadata.camera ||
+                        metadata.aperture ||
+                        metadata.shutterSpeed ||
+                        metadata.iso) && (
+                        <div className="truncate text-[10px] md:text-[11px] tracking-wider text-zinc-400/90">
+                            {[
+                                metadata.camera,
+                                metadata.aperture
+                                    ? `ƒ${metadata.aperture.replace(/^[fƒ]\s*\/?\s*/i, "/")}`
+                                    : null,
+                                metadata.shutterSpeed,
+                                metadata.iso ? `ISO ${metadata.iso}` : null,
+                            ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                        </div>
+                    )}
                 </div>
                 <button
                     onClick={(e) => {
