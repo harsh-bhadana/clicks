@@ -39,7 +39,7 @@ export default function IntroLoader({ progress }: IntroLoaderProps) {
                 }}
                 className="flex flex-col items-center gap-6 will-change-[transform,opacity]"
             >
-                <span className="font-display text-4xl sm:text-6xl md:text-7xl font-light uppercase tracking-[0.42em] text-white/95 pl-[0.42em] leading-none">
+                <span className="font-display text-4xl sm:text-6xl md:text-7xl font-normal uppercase tracking-[0.22em] text-white/95 pl-[0.22em] leading-none">
                     Clicks
                 </span>
 
