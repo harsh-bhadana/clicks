@@ -268,7 +268,7 @@ export default function Lightbox({
             {/* Unified Bottom Floating Pill Toolbar */}
             <div
                 data-cursor-ignore
-                className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 flex items-center gap-1 rounded-full border border-white/12 bg-zinc-950/85 px-2 py-1.5 shadow-2xl pointer-events-auto"
+                className="absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-40 flex items-center gap-0.5 rounded-full border border-white/12 bg-zinc-950/90 px-2 py-1.5 shadow-2xl pointer-events-auto"
             >
                 <button
                     onClick={(e) => {
@@ -276,11 +276,34 @@ export default function Lightbox({
                         handlePrev();
                     }}
                     aria-label="Previous photo"
-                    className="h-9 w-9 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
+                    className="h-11 w-11 md:h-9 md:w-9 rounded-full text-zinc-300 hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
                     title="Previous (Left Arrow)"
                 >
-                    <ChevronLeft className="h-4 w-4" />
+                    <ChevronLeft className="h-5 w-5 md:h-4 md:w-4" />
                 </button>
+
+                {totalImages != null &&
+                    totalImages > 0 &&
+                    currentIndex != null &&
+                    currentIndex > 0 && (
+                        <div className="min-w-[3.75rem] text-center px-1 text-xs md:text-[11px] tracking-widest text-zinc-300 select-none whitespace-nowrap tabular-nums">
+                            {currentIndex} / {totalImages}
+                        </div>
+                    )}
+
+                <button
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        handleNext();
+                    }}
+                    aria-label="Next photo"
+                    className="h-11 w-11 md:h-9 md:w-9 rounded-full text-zinc-300 hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
+                    title="Next (Right Arrow)"
+                >
+                    <ChevronRight className="h-5 w-5 md:h-4 md:w-4" />
+                </button>
+
+                <div className="h-5 md:h-4 w-px bg-white/15 mx-1" aria-hidden="true" />
 
                 <button
                     onClick={(e) => {
@@ -289,10 +312,10 @@ export default function Lightbox({
                     }}
                     aria-label="Toggle photo info"
                     aria-pressed={showInfo}
-                    className={`h-9 w-9 rounded-full active:scale-95 transition-all flex items-center justify-center cursor-pointer ${
+                    className={`h-11 w-11 md:h-9 md:w-9 rounded-full active:scale-95 transition-all flex items-center justify-center cursor-pointer ${
                         showInfo
                             ? "bg-white/15 text-white"
-                            : "text-zinc-400 hover:text-white hover:bg-white/10"
+                            : "text-zinc-300 hover:text-white hover:bg-white/10"
                     }`}
                     title="Toggle Info (I)"
                 >
@@ -305,7 +328,7 @@ export default function Lightbox({
                         void handleShare();
                     }}
                     aria-label={copied ? "Link copied" : "Share photo"}
-                    className="h-9 w-9 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
+                    className="h-11 w-11 md:h-9 md:w-9 rounded-full text-zinc-300 hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
                     title={copied ? "Link copied!" : "Share / Copy link"}
                 >
                     {copied ? (
@@ -313,27 +336,6 @@ export default function Lightbox({
                     ) : (
                         <Share2 className="h-4 w-4" />
                     )}
-                </button>
-
-                {totalImages != null &&
-                    totalImages > 0 &&
-                    currentIndex != null &&
-                    currentIndex > 0 && (
-                        <div className="px-2.5 text-[11px] font-mono tracking-widest text-zinc-300 select-none whitespace-nowrap">
-                            {currentIndex} / {totalImages}
-                        </div>
-                    )}
-
-                <button
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        handleNext();
-                    }}
-                    aria-label="Next photo"
-                    className="h-9 w-9 rounded-full text-zinc-400 hover:text-white hover:bg-white/10 active:scale-95 transition-all flex items-center justify-center cursor-pointer"
-                    title="Next (Right Arrow)"
-                >
-                    <ChevronRight className="h-4 w-4" />
                 </button>
             </div>
 

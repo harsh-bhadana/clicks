@@ -73,7 +73,10 @@ export default function PhotoPageClient({ image, allImages }: PhotoPageClientPro
 
     const metadata = current.metadata || {};
     const hasCoordinates =
-        metadata.gpsLatitude !== undefined && metadata.gpsLongitude !== undefined;
+        typeof metadata.gpsLatitude === "number" &&
+        typeof metadata.gpsLongitude === "number" &&
+        Number.isFinite(metadata.gpsLatitude) &&
+        Number.isFinite(metadata.gpsLongitude);
 
     return (
         <main className="min-h-screen bg-neutral-950 text-white flex flex-col lg:flex-row relative">
@@ -216,7 +219,7 @@ export default function PhotoPageClient({ image, allImages }: PhotoPageClientPro
                         </h3>
 
                         <div className="grid grid-cols-2 gap-x-4 gap-y-3">
-                            <div className="flex items-center gap-2.5 rounded-xl border border-white/5 bg-neutral-900/20 p-3">
+                            <div className="flex items-center gap-2.5 rounded-xl border border-white/5 bg-neutral-900/20 p-3 col-span-2">
                                 <Camera className="w-4 h-4 text-purple-400 shrink-0" />
                                 <div className="min-w-0">
                                     <span className="text-[9px] font-mono text-zinc-500 block uppercase leading-none mb-0.5">
@@ -345,16 +348,16 @@ export default function PhotoPageClient({ image, allImages }: PhotoPageClientPro
                 </div>
 
                 {/* Footer Navigation */}
-                <div className="border-t border-white/5 bg-zinc-950/80 p-6 flex justify-between items-center gap-4">
+                <div className="border-t border-white/5 bg-zinc-950/80 px-5 pt-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:p-6 flex justify-between items-center gap-3 md:gap-4">
                     <button
                         onClick={handlePrev}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-white/5 bg-white/5 text-xs font-mono text-zinc-400 hover:text-white uppercase transition-all active:scale-98 cursor-pointer"
+                        className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-white/10 bg-white/5 text-xs text-zinc-300 hover:text-white uppercase transition-all active:scale-95 cursor-pointer"
                     >
                         <ChevronLeft className="w-4 h-4" /> Previous
                     </button>
                     <button
                         onClick={handleNext}
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-white/5 bg-white/5 text-xs font-mono text-zinc-400 hover:text-white uppercase transition-all active:scale-98 cursor-pointer"
+                        className="flex-1 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-white/10 bg-white/5 text-xs text-zinc-300 hover:text-white uppercase transition-all active:scale-95 cursor-pointer"
                     >
                         Next <ChevronRight className="w-4 h-4" />
                     </button>

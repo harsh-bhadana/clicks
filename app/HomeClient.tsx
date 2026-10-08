@@ -279,8 +279,8 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
                 </motion.div>
             </section>
 
-            {/* Minimal Grid Controls Pill (Pause / Play + Shuffle) */}
-            <motion.div
+            {/* Grid Controls Footer (thumb-zone dock on mobile, inline pill below grid on desktop) */}
+            <motion.footer
                 data-cursor-ignore
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: showIntro ? 0 : 1, y: showIntro ? 8 : 0 }}
@@ -289,41 +289,41 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
                     ease: [0.22, 1, 0.36, 1],
                     delay: showIntro ? 0 : 0.35,
                 }}
-                className="relative z-20 mt-5 inline-flex items-center gap-1 rounded-full border border-white/10 bg-zinc-950/75 px-1.5 py-1 shadow-lg"
+                className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-[calc(100vw-2rem)] max-w-xs md:static md:translate-x-0 md:w-auto md:max-w-none md:mt-5 z-20 flex items-center justify-center rounded-full border border-white/12 bg-zinc-950/85 p-1 shadow-2xl"
             >
                 <button
                     type="button"
                     onClick={() => setIsPaused((prev) => !prev)}
                     aria-label={isPaused ? "Resume grid animation" : "Pause grid animation"}
-                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-mono uppercase tracking-widest text-zinc-300 hover:text-white hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
+                    className="flex-1 md:flex-none inline-flex items-center justify-center gap-2 rounded-full h-11 md:h-8 px-4 text-[11px] md:text-[10px] uppercase tracking-widest text-zinc-200 hover:text-white hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
                 >
                     {isPaused ? (
                         <>
-                            <Play className="w-3 h-3" /> Play
+                            <Play className="w-3.5 h-3.5 md:w-3 md:h-3" /> Play
                         </>
                     ) : (
                         <>
-                            <Pause className="w-3 h-3" /> Pause
+                            <Pause className="w-3.5 h-3.5 md:w-3 md:h-3" /> Pause
                         </>
                     )}
                 </button>
-                <div className="h-3.5 w-px bg-white/10" aria-hidden="true" />
+                <div className="h-5 md:h-3.5 w-px bg-white/12 mx-0.5" aria-hidden="true" />
                 <button
                     type="button"
                     onClick={handleShuffle}
                     disabled={isShuffling}
                     aria-label="Shuffle grid photos"
                     title="Shuffle grid"
-                    className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-mono uppercase tracking-widest text-zinc-400 hover:text-white hover:bg-white/10 active:scale-95 disabled:opacity-50 disabled:pointer-events-none transition-all cursor-pointer"
+                    className="flex-1 md:flex-none inline-flex items-center justify-center gap-2 rounded-full h-11 md:h-8 px-4 text-[11px] md:text-[10px] uppercase tracking-widest text-zinc-300 hover:text-white hover:bg-white/10 active:scale-95 disabled:opacity-50 disabled:pointer-events-none transition-all cursor-pointer"
                 >
                     <Shuffle
-                        className={`w-3 h-3 transition-transform duration-500 ${
+                        className={`w-3.5 h-3.5 md:w-3 md:h-3 transition-transform duration-500 ${
                             isShuffling ? "rotate-180" : ""
                         }`}
-                    />{" "}
+                    />
                     Shuffle
                 </button>
-            </motion.div>
+            </motion.footer>
 
             {/* Lightbox details popup */}
             <AnimatePresence>

@@ -6,7 +6,6 @@ import {
     Camera,
     MapPin,
     Calendar,
-    Aperture,
     Timer,
     Gauge,
     Sliders,
@@ -14,6 +13,7 @@ import {
     Database,
     Focus,
     ExternalLink,
+    Aperture,
 } from "lucide-react";
 import type { PhotoMetadata } from "@/app/types";
 
@@ -29,7 +29,15 @@ interface PhotoInfoProps {
  * Shows mobile camera EXIF settings, GPS link, file specs, and story text.
  */
 export default function PhotoInfo({ metadata, isVisible }: PhotoInfoProps) {
-    const hasCoords = metadata.gpsLatitude !== undefined && metadata.gpsLongitude !== undefined;
+    const hasCoords =
+        typeof metadata.gpsLatitude === "number" &&
+        typeof metadata.gpsLongitude === "number" &&
+        Number.isFinite(metadata.gpsLatitude) &&
+        Number.isFinite(metadata.gpsLongitude);
+
+    const fileSpecs = [metadata.dimensions, metadata.megapixels, metadata.fileSize]
+        .filter(Boolean)
+        .join(" · ");
 
     return (
         <AnimatePresence>
@@ -42,59 +50,72 @@ export default function PhotoInfo({ metadata, isVisible }: PhotoInfoProps) {
                     onClick={(e) => e.stopPropagation()}
                     className="absolute bottom-0 left-0 right-0 z-30 pointer-events-auto"
                 >
-                    <div className="mx-auto max-w-2xl px-5 pb-[max(5.25rem,calc(env(safe-area-inset-bottom)+4.75rem))] pt-16 md:px-8 bg-gradient-to-t from-black via-black/95 via-65% to-transparent">
-                        {/* Title & Location */}
+                    <div className="mx-auto max-w-2xl max-h-[55dvh] overflow-y-auto px-5 pb-[max(5.5rem,calc(env(safe-area-inset-bottom)+5rem))] pt-14 md:px-8 bg-gradient-to-t from-black via-black/95 via-70% to-transparent">
+                        {/* Subtle sheet handle */}
+                        <div className="flex justify-center mb-4 md:hidden" aria-hidden="true">
+                            <div className="w-10 h-1 rounded-full bg-white/20" />
+                        </div>
+
+                        {/* Title */}
                         {metadata.title && (
-                            <h2 className="text-lg font-normal text-white tracking-wide mb-1 drop-shadow-sm">
+                            <h2 className="text-base md:text-lg font-normal text-white tracking-wide mb-2 drop-shadow-sm">
                                 {metadata.title}
                             </h2>
                         )}
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-zinc-300 text-xs tracking-wider mb-5">
-                            {metadata.location && (
-                                <span className="flex items-center gap-1.5">
-                                    <MapPin className="w-3 h-3 text-zinc-400" />
-                                    {metadata.location}
-                                    {hasCoords && (
-                                        <a
-                                            href={`https://www.google.com/maps/search/?api=1&query=${metadata.gpsLatitude},${metadata.gpsLongitude}`}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            data-cursor-ignore
-                                            className="inline-flex items-center gap-1 text-[10px] text-zinc-400 hover:text-white underline underline-offset-2 ml-1"
-                                            title="Open coordinates in Google Maps"
-                                        >
-                                            {metadata.gpsLatitude!.toFixed(2)},{" "}
-                                            {metadata.gpsLongitude!.toFixed(2)}
-                                            <ExternalLink className="w-2.5 h-2.5" />
-                                        </a>
+
+                        {/* Location, Date & GPS chip (stacked cleanly so long names never squeeze GPS) */}
+                        <div className="flex flex-col gap-2 text-zinc-300 text-xs tracking-wide mb-4">
+                            {(metadata.location || metadata.date) && (
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                                    {metadata.location && (
+                                        <span className="flex items-center gap-1.5 min-w-0">
+                                            <MapPin className="w-3 h-3 text-zinc-400 shrink-0" />
+                                            <span className="break-words">{metadata.location}</span>
+                                        </span>
                                     )}
-                                </span>
+                                    {metadata.date && (
+                                        <span className="flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                                            <Calendar className="w-3 h-3 text-zinc-400 shrink-0" />
+                                            <span>{metadata.date}</span>
+                                        </span>
+                                    )}
+                                </div>
                             )}
-                            {metadata.date && (
-                                <span className="flex items-center gap-1.5">
-                                    <Calendar className="w-3 h-3 text-zinc-400" />
-                                    {metadata.date}
-                                </span>
+                            {hasCoords && (
+                                <div>
+                                    <a
+                                        href={`https://www.google.com/maps/search/?api=1&query=${metadata.gpsLatitude},${metadata.gpsLongitude}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        data-cursor-ignore
+                                        className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[11px] text-zinc-300 hover:text-white hover:bg-white/10 whitespace-nowrap shrink-0 transition-colors"
+                                        title="Open coordinates in Google Maps"
+                                    >
+                                        {metadata.gpsLatitude!.toFixed(2)},{" "}
+                                        {metadata.gpsLongitude!.toFixed(2)}
+                                        <ExternalLink className="w-3 h-3 shrink-0" />
+                                    </a>
+                                </div>
                             )}
                         </div>
 
                         {/* EXIF Data Grid */}
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-2.5 text-xs mb-4">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2.5 text-xs mb-4">
                             {metadata.camera && (
-                                <div className="flex items-center gap-2 text-zinc-200">
+                                <div className="flex items-center gap-2 text-zinc-200 col-span-2 sm:col-span-1">
                                     <Camera className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
                                     <span className="truncate">{metadata.camera}</span>
                                 </div>
                             )}
                             {metadata.lens && (
-                                <div className="flex items-center gap-2 text-zinc-200">
+                                <div className="flex items-center gap-2 text-zinc-200 col-span-2 sm:col-span-2">
                                     <Aperture className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
                                     <span className="truncate">{metadata.lens}</span>
                                 </div>
                             )}
                             {metadata.aperture && (
-                                <div className="flex items-center gap-2 text-zinc-200">
-                                    <span className="text-zinc-400 text-[11px] w-3.5 text-center shrink-0">
+                                <div className="flex items-center text-zinc-200">
+                                    <span className="text-zinc-400 w-5 text-center shrink-0">
                                         ƒ
                                     </span>
                                     <span>{metadata.aperture.replace(/^[fƒ]\s*\/?\s*/i, "/")}</span>
@@ -130,27 +151,25 @@ export default function PhotoInfo({ metadata, isVisible }: PhotoInfoProps) {
                                     <span className="truncate">{metadata.flash}</span>
                                 </div>
                             )}
-                            {metadata.category && (
-                                <div className="flex items-center gap-2 text-zinc-300">
-                                    <span className="w-2 h-2 rounded-full bg-accent inline-block shrink-0" />
-                                    <span>{metadata.category}</span>
-                                </div>
-                            )}
-                            {(metadata.fileSize || metadata.dimensions || metadata.megapixels) && (
-                                <div className="flex items-center gap-2 text-zinc-300 col-span-2 sm:col-span-3">
-                                    <Database className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-                                    <span>
-                                        {[
-                                            metadata.dimensions,
-                                            metadata.megapixels,
-                                            metadata.fileSize,
-                                        ]
-                                            .filter(Boolean)
-                                            .join("  ·  ")}
-                                    </span>
-                                </div>
-                            )}
                         </div>
+
+                        {/* File specs & category balanced row */}
+                        {(fileSpecs || metadata.category) && (
+                            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pt-3 border-t border-white/10 text-[11px] text-zinc-300 mb-3">
+                                {fileSpecs && (
+                                    <span className="flex items-center gap-1.5 min-w-0">
+                                        <Database className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                                        <span className="truncate">{fileSpecs}</span>
+                                    </span>
+                                )}
+                                {metadata.category && (
+                                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/5 border border-white/10 px-2.5 py-0.5 whitespace-nowrap shrink-0">
+                                        <span className="w-1.5 h-1.5 rounded-full bg-accent inline-block" />
+                                        {metadata.category}
+                                    </span>
+                                )}
+                            </div>
+                        )}
 
                         {/* Story */}
                         {metadata.story && (
