@@ -12,6 +12,8 @@
     --color-foreground: var(--foreground);
     --color-accent: var(--accent);
     --font-display: var(--font-chelsea-market), system-ui, sans-serif;
+    --font-sans: var(--font-chelsea-market), system-ui, sans-serif;
+    --font-mono: var(--font-chelsea-market), system-ui, sans-serif;
 }
 
 body.no-scroll {
@@ -21,11 +23,7 @@ body.no-scroll {
 body {
     background: var(--background);
     color: var(--foreground);
-    font-family:
-        var(--font-inter),
-        system-ui,
-        -apple-system,
-        sans-serif;
+    font-family: var(--font-chelsea-market), system-ui, sans-serif;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
 }
