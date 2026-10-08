@@ -156,9 +156,9 @@ export default function HomeClient({ initialImages }: HomeClientProps) {
                     ease: [0.22, 1, 0.36, 1],
                     delay: showIntro ? 0 : 0.25,
                 }}
-                className="absolute top-[max(1.25rem,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 md:left-6 md:translate-x-0 z-20 pointer-events-none select-none"
+                className="absolute top-[max(1rem,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 md:top-5 md:left-6 md:translate-x-0 z-20 pointer-events-none select-none"
             >
-                <span className="font-display text-sm md:text-base font-normal uppercase tracking-[0.22em] text-white/60">
+                <span className="font-display text-xl md:text-[2rem] font-normal uppercase tracking-[0.22em] text-white/60 leading-none">
                     Clicks
                 </span>
             </motion.header>

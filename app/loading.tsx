@@ -10,10 +10,10 @@ export default function Loading() {
     return (
         <main className="w-screen h-[100dvh] bg-black flex flex-col items-center justify-center overflow-hidden select-none">
             <div className="flex flex-col items-center gap-6">
-                <span className="font-display text-4xl sm:text-6xl md:text-7xl font-normal uppercase tracking-[0.22em] text-white/95 pl-[0.22em] leading-none">
+                <span className="font-display text-5xl sm:text-7xl md:text-[9rem] font-normal uppercase tracking-[0.22em] text-white/95 pl-[0.22em] leading-none">
                     Clicks
                 </span>
-                <div className="relative w-44 sm:w-64 h-5 flex items-center justify-center">
+                <div className="relative w-56 sm:w-72 md:w-[28rem] h-5 flex items-center justify-center">
                     <div
                         style={{
                             background:
