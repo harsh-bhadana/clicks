@@ -2,24 +2,17 @@ import { NextResponse } from "next/server";
 import { put, del } from "@vercel/blob";
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
-const SESSION_COOKIE_NAME = "clicks_admin_session";
-const SESSION_TOKEN = ADMIN_PASSWORD
-    ? Buffer.from(ADMIN_PASSWORD).toString("base64")
-    : "clicks_authorized_session_token_2026";
-
-// Helper to check if authorized
-async function isAuthorized() {
-    const cookieStore = await cookies();
-    const session = cookieStore.get(SESSION_COOKIE_NAME);
-    return session && session.value === SESSION_TOKEN;
-}
+import {
+    SESSION_COOKIE_NAME,
+    createSessionToken,
+    getSessionCookieOptions,
+    isAdminAuthorized,
+    verifyAdminSecret,
+} from "@/app/lib/adminAuth";
 
 export async function GET() {
-    // Check if the user is logged in
-    const auth = await isAuthorized();
-    return NextResponse.json({ authorized: !!auth });
+    const auth = await isAdminAuthorized();
+    return NextResponse.json({ authorized: auth });
 }
 
 export async function POST(request: Request) {
@@ -27,21 +20,19 @@ export async function POST(request: Request) {
         const body = await request.json();
         const { action } = body;
 
-        // ── 1. Admin Login ───────────────────────────────────────────────────
+        // ── 1. Admin Login (hash-fragment or API secret exchange) ────────────
         if (action === "login") {
-            const { password } = body;
-            if (password === ADMIN_PASSWORD) {
+            const candidate = body.secret ?? body.password;
+            if (typeof candidate === "string" && verifyAdminSecret(candidate)) {
+                const token = createSessionToken();
+                if (!token) {
+                    return NextResponse.json({ error: "Auth not configured" }, { status: 500 });
+                }
                 const cookieStore = await cookies();
-                cookieStore.set(SESSION_COOKIE_NAME, SESSION_TOKEN, {
-                    httpOnly: true,
-                    secure: process.env.NODE_ENV === "production",
-                    sameSite: "strict",
-                    maxAge: 60 * 60 * 24 * 7, // 1 week
-                    path: "/",
-                });
+                cookieStore.set(SESSION_COOKIE_NAME, token, getSessionCookieOptions());
                 return NextResponse.json({ success: true });
             }
-            return NextResponse.json({ error: "Invalid password" }, { status: 401 });
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
         // ── 2. Admin Logout ──────────────────────────────────────────────────
@@ -52,7 +43,7 @@ export async function POST(request: Request) {
         }
 
         // All other actions require authorization
-        if (!(await isAuthorized())) {
+        if (!(await isAdminAuthorized())) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
         }
 
