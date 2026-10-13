@@ -1,4 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from "crypto";
+import { cookies } from "next/headers";
 
 export const SESSION_COOKIE_NAME = "clicks_admin_session";
 export const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 30; // 30 days
@@ -70,4 +71,23 @@ export function verifySessionToken(
     if (a.length !== b.length) return false;
 
     return timingSafeEqual(a, b);
+}
+
+export function getSessionCookieOptions() {
+    return {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "strict" as const,
+        maxAge: SESSION_MAX_AGE_SECONDS,
+        path: "/",
+    };
+}
+
+/**
+ * Checks whether the current request carries a valid, unexpired admin session cookie.
+ */
+export async function isAdminAuthorized(): Promise<boolean> {
+    const cookieStore = await cookies();
+    const session = cookieStore.get(SESSION_COOKIE_NAME);
+    return verifySessionToken(session?.value);
 }
