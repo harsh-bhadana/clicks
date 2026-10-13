@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { put, del } from "@vercel/blob";
 import { cookies } from "next/headers";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import {
     SESSION_COOKIE_NAME,
     createSessionToken,
@@ -63,6 +63,7 @@ export async function POST(request: Request) {
             });
 
             // Revalidate Next.js cache
+            revalidateTag("gallery", "max");
             revalidatePath("/");
 
             return NextResponse.json({ success: true, url: blob.url });
@@ -81,6 +82,7 @@ export async function POST(request: Request) {
             await del(url);
 
             // Revalidate Next.js cache
+            revalidateTag("gallery", "max");
             revalidatePath("/");
 
             return NextResponse.json({ success: true });
