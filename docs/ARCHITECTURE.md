@@ -55,9 +55,13 @@ Dynamic `motion.div` glows sit behind the translucent grid glass. The glows expa
 
 The administrative system (`app/admin`) provides a robust content management workflow:
 
-1. **Authentication**:
-    - Secure sign-in check handled in `app/admin/layout.tsx` and via `/api/admin` backend routes.
-    - Saves a secure session cookie upon success and redirects unauthorized attempts back to the login screen.
+1. **Stealth Hash-Fragment Authentication**:
+    - No login form or admin link is exposed to regular visitors.
+    - Opening `/admin#<ADMIN_SECRET>` (or `/admin/upload#<ADMIN_SECRET>`) triggers `AdminAuthGate` to strip the fragment immediately via `history.replaceState` and exchange it via `POST /api/admin`.
+    - Because URL fragments (`#...`) are never sent to servers, proxies, or `Referer` headers, the secret stays out of access logs.
+    - Secrets are validated in constant time (`crypto.timingSafeEqual` over SHA-256 digests) and exchanged for a 30-day HMAC-SHA256 signed `HttpOnly; Secure; SameSite=Strict` cookie (`app/lib/adminAuth.ts`).
+    - Fails closed if neither `ADMIN_SECRET` nor `ADMIN_PASSWORD` is configured, and unauthorized visits render the standard `404` page with `noindex, nofollow` and `Referrer-Policy: no-referrer` headers.
+    - Upload, delete, and metadata-save endpoints call `revalidateTag("gallery", "max")` alongside `revalidatePath("/")` so gallery updates appear immediately.
 
 2. **Smart Image Compression**:
     - High-resolution camera files are automatically loaded into an off-screen HTML Canvas on the client before upload.
