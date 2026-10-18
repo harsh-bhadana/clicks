@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import NotFound from "@/app/not-found";
 
 /**
  * Extracts a raw secret from a URL hash fragment (`#<secret>` or `#key=<secret>`).
@@ -76,7 +77,7 @@ export default function AdminAuthGate({ children }: AdminAuthGateProps) {
     }
 
     if (status === "unauthorized") {
-        return null;
+        return <NotFound />;
     }
 
     return <>{children}</>;
