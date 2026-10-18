@@ -34,6 +34,27 @@ export default function AdminAuthGate({ children }: AdminAuthGateProps) {
 
         const verify = async () => {
             try {
+                const hashSecret = extractHashSecret(window.location.hash);
+                if (hashSecret) {
+                    // Strip the secret fragment from the address bar immediately
+                    window.history.replaceState(
+                        null,
+                        "",
+                        window.location.pathname + window.location.search
+                    );
+
+                    const loginRes = await fetch("/api/admin", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ action: "login", secret: hashSecret }),
+                    });
+
+                    if (!cancelled) {
+                        setStatus(loginRes.ok ? "authorized" : "unauthorized");
+                    }
+                    return;
+                }
+
                 const res = await fetch("/api/admin", { cache: "no-store" });
                 const data = await res.json();
                 if (!cancelled) {
