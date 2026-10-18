@@ -11,6 +11,17 @@ const nextConfig: NextConfig = {
             },
         ],
     },
+    async headers() {
+        const adminHeaders = [
+            { key: "Referrer-Policy", value: "no-referrer" },
+            { key: "X-Robots-Tag", value: "noindex, nofollow" },
+            { key: "Cache-Control", value: "no-store" },
+        ];
+        return [
+            { source: "/admin/:path*", headers: adminHeaders },
+            { source: "/api/admin/:path*", headers: adminHeaders },
+        ];
+    },
 };
 
 export default nextConfig;
