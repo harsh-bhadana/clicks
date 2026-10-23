@@ -72,4 +72,20 @@ describe("adminAuth", () => {
         expect(verifySessionToken("", now)).toBe(false);
         expect(verifySessionToken(null, now)).toBe(false);
     });
+
+    it("invalidates existing tokens when ADMIN_SESSION_VERSION changes", () => {
+        process.env.ADMIN_SECRET = "token-secret";
+        const origVersion = process.env.ADMIN_SESSION_VERSION;
+        process.env.ADMIN_SESSION_VERSION = "1";
+        const now = 1_700_000_000_000;
+        const token = createSessionToken(now)!;
+
+        expect(verifySessionToken(token, now + 1000)).toBe(true);
+
+        process.env.ADMIN_SESSION_VERSION = "2";
+        expect(verifySessionToken(token, now + 1000)).toBe(false);
+
+        if (origVersion !== undefined) process.env.ADMIN_SESSION_VERSION = origVersion;
+        else delete process.env.ADMIN_SESSION_VERSION;
+    });
 });
