@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { put } from "@vercel/blob";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { isAdminAuthorized } from "@/app/lib/adminAuth";
-
-const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // 10 MB
+import { validateImageUpload } from "@/app/lib/uploadValidation";
 
 export async function POST(request: Request) {
     try {
@@ -18,25 +17,23 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
         }
 
-        if (!file.type.startsWith("image/")) {
-            return NextResponse.json({ error: "Only image uploads are allowed" }, { status: 400 });
+        const headerBytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+        const validation = validateImageUpload(file.type, file.size, headerBytes);
+        if (!validation.ok || !validation.extension || !validation.mimeType) {
+            return NextResponse.json(
+                { error: validation.error || "Invalid image upload" },
+                { status: 400 }
+            );
         }
 
-        if (file.size > MAX_UPLOAD_BYTES) {
-            return NextResponse.json({ error: "File exceeds 10 MB limit" }, { status: 400 });
-        }
-
-        // Sanitize filename and construct Vercel Blob path
-        const originalName = file.name;
-        const extension = (originalName.split(".").pop() || "jpg").toLowerCase();
         const timestamp = new Date().toISOString().replace(/[-:.]/g, "").slice(0, 15);
         const randomStr = Math.random().toString(36).substring(2, 8);
-        const fileName = `gallery/${timestamp}_${randomStr}.${extension}`;
+        const fileName = `gallery/${timestamp}_${randomStr}.${validation.extension}`;
 
-        // Upload directly to Vercel Blob
+        // Upload directly to Vercel Blob with validated MIME type and extension
         const blob = await put(fileName, file, {
             access: "public",
-            contentType: file.type,
+            contentType: validation.mimeType,
         });
 
         // Revalidate Next.js cache immediately
@@ -47,7 +44,7 @@ export async function POST(request: Request) {
             success: true,
             url: blob.url,
             pathname: blob.pathname,
-            filename: originalName,
+            filename: file.name,
         });
     } catch (err) {
         console.error("Error uploading image to Vercel Blob:", err);
