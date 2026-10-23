@@ -2,10 +2,15 @@ import { NextResponse } from "next/server";
 import { put } from "@vercel/blob";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { isAdminAuthorized } from "@/app/lib/adminAuth";
+import { isValidOrigin } from "@/app/lib/adminValidation";
 import { validateImageUpload } from "@/app/lib/uploadValidation";
 
 export async function POST(request: Request) {
     try {
+        if (!isValidOrigin(request)) {
+            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        }
+
         if (!(await isAdminAuthorized())) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
         }

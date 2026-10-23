@@ -9,6 +9,12 @@ import {
     isAdminAuthorized,
     verifyAdminSecret,
 } from "@/app/lib/adminAuth";
+import {
+    checkLoginRateLimit,
+    isValidGalleryBlobUrl,
+    isValidOrigin,
+    sanitizeMetadataMap,
+} from "@/app/lib/adminValidation";
 
 export async function GET() {
     const auth = await isAdminAuthorized();
@@ -17,11 +23,24 @@ export async function GET() {
 
 export async function POST(request: Request) {
     try {
+        if (!isValidOrigin(request)) {
+            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        }
+
         const body = await request.json();
         const { action } = body;
 
         // ── 1. Admin Login (hash-fragment or API secret exchange) ────────────
         if (action === "login") {
+            const clientIp =
+                request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+                request.headers.get("x-real-ip") ||
+                "unknown";
+
+            if (!checkLoginRateLimit(clientIp)) {
+                return NextResponse.json({ error: "Too many attempts" }, { status: 429 });
+            }
+
             const candidate = body.secret ?? body.password;
             if (typeof candidate === "string" && verifyAdminSecret(candidate)) {
                 const token = createSessionToken();
@@ -49,13 +68,13 @@ export async function POST(request: Request) {
 
         // ── 3. Save Metadata Map ─────────────────────────────────────────────
         if (action === "saveMetadata") {
-            const { metadataMap } = body;
-            if (!metadataMap) {
-                return NextResponse.json({ error: "Metadata map is required" }, { status: 400 });
+            const cleanMap = sanitizeMetadataMap(body.metadataMap);
+            if (!cleanMap) {
+                return NextResponse.json({ error: "Invalid metadata map" }, { status: 400 });
             }
 
             // Write metadata.json to Vercel Blob with constant pathname
-            const blob = await put("gallery/metadata.json", JSON.stringify(metadataMap, null, 2), {
+            const blob = await put("gallery/metadata.json", JSON.stringify(cleanMap, null, 2), {
                 access: "public",
                 addRandomSuffix: false,
                 allowOverwrite: true,
@@ -72,9 +91,9 @@ export async function POST(request: Request) {
         // ── 4. Delete Image Blob ─────────────────────────────────────────────
         if (action === "deleteImage") {
             const { url } = body;
-            if (!url) {
+            if (typeof url !== "string" || !isValidGalleryBlobUrl(url)) {
                 return NextResponse.json(
-                    { error: "URL is required for deletion" },
+                    { error: "Valid gallery blob URL is required for deletion" },
                     { status: 400 }
                 );
             }
