@@ -154,8 +154,7 @@ const extractFileExif = async (file: File): Promise<ExtractedExif> => {
                         `https://nominatim.openstreetmap.org/reverse?lat=${data.latitude}&lon=${data.longitude}&format=json&accept-language=en`,
                         {
                             headers: {
-                                "User-Agent":
-                                    "ClicksGallery/2.0 (contact: harshbhadana40@outlook.com)",
+                                "User-Agent": "ClicksGallery/2.0 (https://clicks-nine.vercel.app)",
                             },
                         }
                     );
