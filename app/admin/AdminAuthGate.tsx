@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import NotFound from "@/app/not-found";
 
 /**
@@ -28,6 +29,7 @@ interface AdminAuthGateProps {
  * Checks for an existing valid session cookie without exposing any login UI.
  */
 export default function AdminAuthGate({ children }: AdminAuthGateProps) {
+    const router = useRouter();
     const [status, setStatus] = useState<"checking" | "authorized" | "unauthorized">("checking");
 
     useEffect(() => {
@@ -51,7 +53,12 @@ export default function AdminAuthGate({ children }: AdminAuthGateProps) {
                     });
 
                     if (!cancelled) {
-                        setStatus(loginRes.ok ? "authorized" : "unauthorized");
+                        if (loginRes.ok) {
+                            router.refresh();
+                            setStatus("authorized");
+                        } else {
+                            setStatus("unauthorized");
+                        }
                     }
                     return;
                 }
@@ -70,7 +77,7 @@ export default function AdminAuthGate({ children }: AdminAuthGateProps) {
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [router]);
 
     if (status === "checking") {
         return <div className="min-h-[100dvh] w-screen bg-black" />;

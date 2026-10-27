@@ -2,6 +2,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, cleanup } from "@testing-library/react";
 import AdminAuthGate, { extractHashSecret } from "./AdminAuthGate";
 
+const refreshMock = vi.fn();
+vi.mock("next/navigation", () => ({
+    useRouter: () => ({ refresh: refreshMock }),
+}));
+
 describe("extractHashSecret", () => {
     it("returns null for empty hashes", () => {
         expect(extractHashSecret("")).toBeNull();
