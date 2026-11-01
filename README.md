@@ -26,6 +26,32 @@
 - **Security Hardening:** SHA-256 `timingSafeEqual` secret checks, 7-day HMAC-SHA256 expiring `HttpOnly; Secure; SameSite=Strict` cookies with `ADMIN_SESSION_VERSION` revocation, server-side RSC gating, `Origin` verification, login rate limiting, raster MIME allowlist + magic-byte signature checks (blocking SVG/HTML spoofing), Blob delete URL allowlisting, metadata sanitization, and city-level GPS rounding.
 - **CI/CD & Dependency Hygiene:** Automated GitHub Actions workflow (`format:check`, `eslint`, `tsc --noEmit`, `vitest run`, `npm audit --omit=dev`) plus weekly grouped Dependabot updates.
 
+## Architecture Flow
+
+```mermaid
+flowchart LR
+    U[Visitor / Admin] -->|GET /| P[Next.js Server Component]
+    P -->|unstable_cache tag: gallery| B[(Vercel Blob)]
+    P --> H[HomeClient + useGridEngine]
+    U -->|GET /admin#SECRET| G[AdminAuthGate]
+    G -->|strip hash + POST /api/admin| A[HMAC Cookie + timingSafeEqual]
+    A -->|HttpOnly 7d Cookie| AD[Admin / Upload Console]
+    AD -->|MIME + magic bytes| UP[/api/admin/upload/]
+    UP -->|put + revalidateTag| B
+```
+
+## Stealth Admin Access
+
+No login form or admin link is exposed to regular visitors. Anyone opening `/admin` or `/admin/upload` without a valid session cookie receives a standard `404 Not Found` (and zero admin RSC payload is sent).
+
+To sign in from a phone or desktop, bookmark:
+
+```text
+https://clicks-nine.vercel.app/admin#<ADMIN_SECRET>
+```
+
+The `#<ADMIN_SECRET>` fragment is never sent in HTTP requests, server logs, or `Referer` headers. The client strips it immediately via `history.replaceState` and exchanges it for a 7-day signed `HttpOnly` cookie.
+
 ## Tech Stack
 
 - **Framework:** [Next.js 16](https://nextjs.org/) (App Router, Turbopack) + [React 19](https://react.dev/)
