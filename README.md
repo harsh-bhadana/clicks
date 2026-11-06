@@ -97,11 +97,12 @@ npm run format:check
 npm run lint
 npx tsc --noEmit
 npm test
+npm run test:e2e # runs Playwright smoke tests against BASE_URL (default: live site)
 ```
 
 ## Deployment
 
-Deploy on [Vercel](https://vercel.com/) and configure `BLOB_READ_WRITE_TOKEN` and `ADMIN_SECRET` in project environment variables.
+Deploy on [Vercel](https://vercel.com/) and configure `BLOB_READ_WRITE_TOKEN` and `ADMIN_SECRET` in project environment variables. For durable edge brute-force protection across serverless cold starts, add a Vercel WAF rate-limit rule on `/api/admin`.
 
 ---
 
