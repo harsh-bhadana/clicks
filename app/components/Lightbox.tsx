@@ -147,6 +147,9 @@ export default function Lightbox({
 
     return (
         <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={metadata.title ? `Photo viewer: ${metadata.title}` : "Photo viewer"}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -209,7 +212,6 @@ export default function Lightbox({
                                     sizes="(max-width: 768px) 92vw, 82vw"
                                     className="object-contain rounded-lg md:rounded-xl drop-shadow-[0_24px_60px_rgba(0,0,0,0.85)]"
                                     priority
-                                    unoptimized
                                 />
                             </motion.div>
                         </AnimatePresence>
@@ -286,7 +288,11 @@ export default function Lightbox({
                     totalImages > 0 &&
                     currentIndex != null &&
                     currentIndex > 0 && (
-                        <div className="min-w-[3.75rem] text-center px-1 text-xs md:text-[11px] tracking-widest text-zinc-300 select-none whitespace-nowrap tabular-nums">
+                        <div
+                            aria-live="polite"
+                            aria-atomic="true"
+                            className="min-w-[3.75rem] text-center px-1 text-xs md:text-[11px] tracking-widest text-zinc-300 select-none whitespace-nowrap tabular-nums"
+                        >
                             {currentIndex} / {totalImages}
                         </div>
                     )}
