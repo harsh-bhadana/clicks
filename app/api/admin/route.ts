@@ -10,7 +10,7 @@ import {
     verifyAdminSecret,
 } from "@/app/lib/adminAuth";
 import {
-    checkLoginRateLimit,
+    checkLoginRateLimitAsync,
     isValidGalleryBlobUrl,
     isValidOrigin,
     sanitizeMetadataMap,
@@ -37,7 +37,7 @@ export async function POST(request: Request) {
                 request.headers.get("x-real-ip") ||
                 "unknown";
 
-            if (!checkLoginRateLimit(clientIp)) {
+            if (!(await checkLoginRateLimitAsync(clientIp))) {
                 return NextResponse.json({ error: "Too many attempts" }, { status: 429 });
             }
 

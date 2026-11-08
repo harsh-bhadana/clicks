@@ -1,15 +1,28 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
     isValidOrigin,
     isValidGalleryBlobUrl,
     sanitizeMetadataMap,
     checkLoginRateLimit,
+    checkLoginRateLimitAsync,
     resetLoginRateLimit,
 } from "./adminValidation";
 
 describe("adminValidation", () => {
+    const originalUrl = process.env.UPSTASH_REDIS_REST_URL;
+    const originalToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+
     beforeEach(() => {
         resetLoginRateLimit();
+        delete process.env.UPSTASH_REDIS_REST_URL;
+        delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    });
+
+    afterEach(() => {
+        if (originalUrl !== undefined) process.env.UPSTASH_REDIS_REST_URL = originalUrl;
+        else delete process.env.UPSTASH_REDIS_REST_URL;
+        if (originalToken !== undefined) process.env.UPSTASH_REDIS_REST_TOKEN = originalToken;
+        else delete process.env.UPSTASH_REDIS_REST_TOKEN;
     });
 
     it("validates Origin against request Host", () => {
@@ -82,5 +95,34 @@ describe("adminValidation", () => {
         }
         expect(checkLoginRateLimit("1.2.3.4", now)).toBe(false);
         expect(checkLoginRateLimit("5.6.7.8", now)).toBe(true);
+    });
+
+    it("uses Upstash Redis REST pipeline when configured and falls back cleanly", async () => {
+        // Fallback when env vars are unset
+        expect(await checkLoginRateLimitAsync("9.9.9.9")).toBe(true);
+
+        process.env.UPSTASH_REDIS_REST_URL = "https://mock.upstash.io";
+        process.env.UPSTASH_REDIS_REST_TOKEN = "test-token";
+
+        const allowFetch = vi
+            .fn()
+            .mockResolvedValue(
+                new Response(JSON.stringify([{ result: 3 }, { result: 1 }]), { status: 200 })
+            );
+        expect(await checkLoginRateLimitAsync("10.0.0.1", allowFetch)).toBe(true);
+        expect(allowFetch).toHaveBeenCalledWith(
+            "https://mock.upstash.io/pipeline",
+            expect.objectContaining({ method: "POST" })
+        );
+
+        const denyFetch = vi
+            .fn()
+            .mockResolvedValue(
+                new Response(JSON.stringify([{ result: 11 }, { result: 1 }]), { status: 200 })
+            );
+        expect(await checkLoginRateLimitAsync("10.0.0.1", denyFetch)).toBe(false);
+
+        const errorFetch = vi.fn().mockRejectedValue(new Error("network down"));
+        expect(await checkLoginRateLimitAsync("10.0.0.2", errorFetch)).toBe(true);
     });
 });
