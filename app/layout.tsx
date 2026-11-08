@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Chelsea_Market } from "next/font/google";
+import MotionProvider from "./components/MotionProvider";
 import "./globals.css";
 
 const displayFont = Chelsea_Market({
@@ -45,7 +46,9 @@ export default function RootLayout({
 }>) {
     return (
         <html lang="en">
-            <body className={`${displayFont.variable} antialiased`}>{children}</body>
+            <body className={`${displayFont.variable} antialiased`}>
+                <MotionProvider>{children}</MotionProvider>
+            </body>
         </html>
     );
 }
