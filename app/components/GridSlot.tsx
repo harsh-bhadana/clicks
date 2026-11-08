@@ -27,6 +27,9 @@ export default function GridSlot({
 
     return (
         <motion.div
+            role="button"
+            tabIndex={0}
+            aria-label={meta.title ? `Open photo: ${meta.title}` : "Open photo"}
             initial={{ borderRadius }}
             animate={{
                 borderRadius: borderRadius,
@@ -39,7 +42,13 @@ export default function GridSlot({
             }}
             whileTap={{ scale: 0.96 }}
             onClick={onClick}
-            className="relative w-full h-full overflow-hidden rounded-xl md:rounded-[20px] border border-white/5 bg-zinc-950/20 group cursor-pointer will-change-transform"
+            onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onClick();
+                }
+            }}
+            className="relative w-full h-full overflow-hidden rounded-xl md:rounded-[20px] border border-white/5 bg-zinc-950/20 group cursor-pointer will-change-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 focus-visible:ring-offset-2 focus-visible:ring-offset-black"
         >
             <Image
                 src={image.src}
