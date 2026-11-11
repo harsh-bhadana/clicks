@@ -16,8 +16,15 @@ export default function Error({
 }) {
     return (
         <main className="w-screen h-screen bg-black text-white flex flex-col items-center justify-center gap-8 px-6 text-center font-sans">
-            {/* Ambient glow */}
-            <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[40vw] h-[30vh] rounded-full bg-red-500/20 blur-[120px] pointer-events-none" />
+            {/* Ambient glow (radial gradient avoids heavy GPU blur pass) */}
+            <div
+                aria-hidden="true"
+                className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[55vw] h-[40vh] pointer-events-none"
+                style={{
+                    background:
+                        "radial-gradient(ellipse closest-side, rgba(239,68,68,0.22) 0%, rgba(239,68,68,0.06) 55%, transparent 100%)",
+                }}
+            />
 
             <motion.div
                 initial={{ opacity: 0, y: 20 }}
