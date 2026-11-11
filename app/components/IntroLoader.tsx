@@ -26,7 +26,9 @@ export default function IntroLoader({ progress }: IntroLoaderProps) {
                 transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] },
             }}
             className="fixed inset-0 z-50 bg-black flex flex-col items-center justify-center pointer-events-none select-none overflow-hidden"
-            aria-hidden="true"
+            role="status"
+            aria-live="polite"
+            aria-label="Loading photography gallery"
         >
             <motion.div
                 initial={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
