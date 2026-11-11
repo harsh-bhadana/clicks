@@ -27,6 +27,9 @@ export async function generateMetadata({ params }: PhotoPageProps): Promise<Meta
     return {
         title: `${title} | Clicks`,
         description: meta.story || `View "${title}" in the Clicks photography gallery.`,
+        alternates: {
+            canonical: `/photo/${image.id}`,
+        },
         openGraph: {
             title: `${title} | Clicks`,
             description: meta.story || `View "${title}" in the Clicks photography gallery.`,
@@ -54,5 +57,32 @@ export default async function PhotoPage({ params }: PhotoPageProps) {
         notFound();
     }
 
-    return <PhotoPageClient image={image} allImages={images} />;
+    const meta = image.metadata || {};
+    const jsonLd = {
+        "@context": "https://schema.org",
+        "@type": "Photograph",
+        name: meta.title || `Photo ${image.id}`,
+        description: meta.story || undefined,
+        contentUrl: image.src,
+        url: `https://clicks-nine.vercel.app/photo/${image.id}`,
+        contentLocation: meta.location
+            ? {
+                  "@type": "Place",
+                  name: meta.location,
+              }
+            : undefined,
+    };
+
+    return (
+        <>
+            <script
+                type="application/ld+json"
+                // Escape '<' to prevent closing the script tag prematurely
+                dangerouslySetInnerHTML={{
+                    __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+                }}
+            />
+            <PhotoPageClient image={image} allImages={images} />
+        </>
+    );
 }
