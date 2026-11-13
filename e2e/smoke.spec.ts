@@ -48,4 +48,20 @@ test.describe("Clicks gallery smoke tests", () => {
             await expect(page.locator('input[type="password"]')).toHaveCount(0);
         }
     });
+
+    test("serves healthy /api/health, /robots.txt, and /manifest.webmanifest", async ({
+        request,
+    }) => {
+        const health = await request.get("/api/health");
+        expect(health.status()).toBe(200);
+        const body = (await health.json()) as { status?: string };
+        expect(body.status).toBe("ok");
+
+        const robots = await request.get("/robots.txt");
+        expect(robots.status()).toBe(200);
+        expect(await robots.text()).toContain("Disallow: /admin");
+
+        const manifest = await request.get("/manifest.webmanifest");
+        expect(manifest.status()).toBe(200);
+    });
 });
