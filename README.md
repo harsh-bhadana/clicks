@@ -1,4 +1,4 @@
-# Clicks — Photography Showcase
+# Clicks
 
 [![CI](https://github.com/harsh-bhadana/clicks/actions/workflows/ci.yml/badge.svg)](https://github.com/harsh-bhadana/clicks/actions/workflows/ci.yml)
 [![Live Demo](https://img.shields.io/badge/demo-clicks--nine.vercel.app-000000?style=flat&logo=vercel)](https://clicks-nine.vercel.app)
@@ -10,60 +10,59 @@
 ![Lighthouse Best Practices](https://img.shields.io/badge/Best%20Practices-100-00C853?style=flat&logo=lighthouse&logoColor=white)
 ![Lighthouse SEO](https://img.shields.io/badge/SEO-100-00C853?style=flat&logo=lighthouse&logoColor=white)
 
-**Clicks** is a minimal, immersive photography showcase built around a toroidal interactive grid slider. It pairs a content-first dark aesthetic (`Chelsea Market` display typography, smooth intro dissolve, directional lightbox transitions) with hardened serverless architecture and zero-jank GPU animations.
+**Clicks** is an animated photo-showcasing gallery built with all the essentials of a production-grade web application — smooth interactive transitions, responsive desktop and mobile experiences, hardened serverless security, accessibility, SEO, automated testing, and CI/CD.
 
 **[Live Site → clicks-nine.vercel.app](https://clicks-nine.vercel.app)**
 
-## Key Features
+## What It Offers
 
-- **Dynamic Toroidal Slide Grid:** Responsive `4×3` desktop and `3×4` mobile grid that shifts rows, columns, or diagonals every 4 seconds using a seamless 13th wrapping cell.
-- **Diagonal Circle Morphing:** Diagonal shifts morph cells into circles scaled to `0.707` for collision-free sliding.
-- **Blur-to-Black Shuffle & Seamless Intro:** Full-screen `CLICKS` intro with a center-expanding glow bar that dissolves into staggered tiles, plus a blur-to-black shuffle transition and Pause/Play control.
-- **Symmetric Ambient Glows:** Multi-stop radial gradients centered behind the grid that pulse during shifts without expensive CSS blur filters.
-- **Immersive Lightbox:** Directional prev/next slide transitions, swipe gestures on mobile, unified floating pill toolbar, native Web Share / copy link, and slide-up mobile EXIF sheet with city-level GPS link.
-- **Custom Interactive Cursor:** Fine-pointer-only cursor with `data-cursor-ignore` opt-out for compact toolbars.
-- **Hardened Stealth Admin Console:** Hash-fragment authentication (`/admin#<SECRET>`) with zero visible login forms and an indistinguishable `404` gate for regular visitors.
+- **Animated Photo Gallery:** Continuously shifts rows, columns, and diagonals seamlessly across the viewport, with pause/resume and shuffle controls so visitors can explore at their own pace.
+- **Full-Screen Photo Viewer:** Open any photograph into a lightbox with directional navigation, touch swipe gestures on mobile, keyboard shortcuts, photo metadata/EXIF details, city-level location links, and native sharing or copy-link support.
+- **Dedicated Photo Pages:** Every photograph has its own shareable URL (`/photo/[id]`) with rich social previews and structured metadata.
+- **Private Admin & Upload Console:** Hidden behind a stealth hash-fragment authentication flow with zero public login forms, batch image management, metadata editing, client-side image compression, and automatic EXIF extraction.
 
-## Engineering Highlights
+## Production-Grade Essentials
 
-- **Animation Performance:** Replaced `blur-[140px]` divs and `backdrop-blur-md` overlays with multi-stop radial gradients, dropped animated cell blur filters, switched cursor hover to `scale`, and preloaded pooled images off-screen.
-- **Correctness & State Integrity:** Ref-decoupled shift interval, atomic cell transform resets, deduplicated pool swapping, and fixed anti-diagonal displaced/wrapped index math covered by unit tests.
-- **Security Hardening:** SHA-256 `timingSafeEqual` secret checks, 7-day HMAC-SHA256 expiring `HttpOnly; Secure; SameSite=Strict` cookies with `ADMIN_SESSION_VERSION` revocation, server-side RSC gating, `Origin` verification, optional **Upstash Redis REST** distributed login rate limiting (with in-memory fallback), baseline security headers (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`), malformed JSON rejection, raster MIME allowlist + magic-byte signature checks, Blob delete URL allowlisting, metadata sanitization, and city-level GPS rounding.
-- **Accessibility, SEO & Reliability:** Global `<MotionConfig reducedMotion="user">` + CSS reduced-motion fallback, keyboard-focusable tiles, dialog/live-region semantics in `Lightbox`, `status` semantics on `IntroLoader`, dynamic `opengraph-image.tsx`, `robots.ts`, `manifest.ts`, `sitemap.ts`, `Photograph` JSON-LD on `/photo/[id]`, `global-error.tsx`, and `/api/health` uptime endpoint.
-- **CI/CD & Dependency Hygiene:** Automated GitHub Actions workflow (`format:check`, `eslint`, `tsc --noEmit`, `vitest run`, `npm audit --omit=dev`), Playwright E2E smoke workflow, and weekly grouped Dependabot updates.
+- **Performance:** Next.js image optimization (AVIF/WebP), off-screen preloading, async decoding, GPU-friendly animations, and cached server-side gallery fetching with on-demand tag revalidation.
+- **Security:** Constant-time secret verification (`timingSafeEqual` over SHA-256 digests), expiring HMAC-SHA256 `HttpOnly; Secure; SameSite=Strict` session cookies with version-based revocation, server-side route gating returning `404` to unauthenticated visitors, `Origin` checks, optional distributed **Upstash Redis** rate limiting (with in-memory fallback), strict security headers, malformed JSON rejection, MIME + magic-byte upload validation, Blob URL allowlisting, metadata sanitization, and city-level GPS rounding.
+- **Accessibility:** Honors OS `prefers-reduced-motion`, keyboard-focusable gallery tiles, modal dialog semantics, keyboard navigation (`Escape`, arrow keys, `I`), and live-region announcements.
+- **SEO & PWA:** Dynamic OpenGraph preview image, per-photo canonical URLs and `schema.org/Photograph` JSON-LD, `robots.txt`, dynamic `sitemap.xml`, and standalone web app manifest.
+- **Reliability & Monitoring:** Global and route-level error boundaries plus a secret-free `/api/health` endpoint ready for uptime monitors.
+- **Testing & CI/CD:** GitHub Actions CI (`format:check`, `eslint`, `tsc --noEmit`, `vitest run`, `npm audit --omit=dev`), Playwright desktop/mobile E2E smoke tests, and weekly grouped Dependabot updates.
 
-## Architecture Flow
+## Architecture Overview
 
 ```mermaid
 flowchart LR
     U[Visitor / Admin] -->|GET /| P[Next.js Server Component]
-    P -->|unstable_cache tag: gallery| B[(Vercel Blob)]
-    P --> H[HomeClient + useGridEngine]
+    P -->|cached + tagged| B[(Vercel Blob)]
+    P --> H[Interactive Gallery]
     U -->|GET /admin#SECRET| G[AdminAuthGate]
-    G -->|strip hash + POST /api/admin| A[HMAC Cookie + timingSafeEqual]
-    A -->|HttpOnly 7d Cookie| AD[Admin / Upload Console]
+    G -->|strip hash + POST /api/admin| A[HMAC Cookie + Rate Limit]
+    A -->|HttpOnly Session| AD[Admin / Upload Console]
     AD -->|MIME + magic bytes| UP[/api/admin/upload/]
-    UP -->|put + revalidateTag| B
+    UP -->|save + revalidate| B
 ```
 
 ## Stealth Admin Access
 
-No login form or admin link is exposed to regular visitors. Anyone opening `/admin` or `/admin/upload` without a valid session cookie receives a standard `404 Not Found` (and zero admin RSC payload is sent).
+No login form or admin link is exposed to regular visitors. Opening `/admin` or `/admin/upload` without a valid session cookie returns `404 Not Found` without leaking any admin payload.
 
-To sign in from a phone or desktop, bookmark:
+To sign in from desktop or mobile, open or bookmark:
 
 ```text
 https://clicks-nine.vercel.app/admin#<ADMIN_SECRET>
 ```
 
-The `#<ADMIN_SECRET>` fragment is never sent in HTTP requests, server logs, or `Referer` headers. The client strips it immediately via `history.replaceState` and exchanges it for a 7-day signed `HttpOnly` cookie.
+The `#<ADMIN_SECRET>` fragment is never sent in HTTP requests, server logs, or `Referer` headers. The client strips it immediately and exchanges it for a 7-day signed `HttpOnly` cookie.
 
 ## Tech Stack
 
 - **Framework:** [Next.js 16](https://nextjs.org/) (App Router, Turbopack) + [React 19](https://react.dev/)
-- **Styling:** [Tailwind CSS v4](https://tailwindcss.com/)
-- **Animations:** [Framer Motion](https://www.framer.com/motion/)
+- **Language:** [TypeScript](https://www.typescriptlang.org/)
+- **Styling & Animation:** [Tailwind CSS v4](https://tailwindcss.com/) & [Framer Motion](https://www.framer.com/motion/)
 - **Storage & Hosting:** [Vercel Blob](https://vercel.com/docs/storage/vercel-blob) & [Vercel](https://vercel.com/)
+- **Rate Limiting (Optional):** [Upstash Redis](https://upstash.com/) (REST API)
 - **Testing & Tooling:** [Vitest](https://vitest.dev/), [Playwright](https://playwright.dev/), Testing Library, ESLint, Prettier, Husky
 
 ## Documentation
@@ -81,14 +80,14 @@ npm install
 
 2. **Configure environment variables:**
 
-Copy `.env.example` to `.env.local` and set:
+Copy `.env.example` to `.env.local` and fill in:
 
 ```env
 BLOB_READ_WRITE_TOKEN="your_vercel_blob_token"
 ADMIN_SECRET="your_random_32_byte_hex_secret"
 # Optional: bump to revoke all active admin sessions immediately
 ADMIN_SESSION_VERSION="1"
-# Optional: Upstash Redis REST credentials for distributed serverless rate limiting
+# Optional: Upstash Redis REST credentials for distributed rate limiting
 # UPSTASH_REDIS_REST_URL="https://xxxx.upstash.io"
 # UPSTASH_REDIS_REST_TOKEN="your_upstash_token"
 ```
@@ -113,8 +112,4 @@ npm run test:e2e # runs Playwright smoke tests against BASE_URL (default: live s
 
 ## Deployment
 
-Deploy on [Vercel](https://vercel.com/) and configure `BLOB_READ_WRITE_TOKEN` and `ADMIN_SECRET` in project environment variables. Optionally set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` for distributed rate limiting across serverless cold starts, add a Vercel WAF rate-limit rule on `/api/admin`, and point uptime monitoring at `/api/health`.
-
----
-
-_Built for photography and high-craft web engineering._
+Deploy on [Vercel](https://vercel.com/) with `BLOB_READ_WRITE_TOKEN` and `ADMIN_SECRET` configured. Optionally add `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` for distributed rate limiting, a Vercel WAF rate-limit rule on `/api/admin`, and an uptime monitor targeting `/api/health`.
