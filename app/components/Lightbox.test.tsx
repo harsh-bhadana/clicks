@@ -68,4 +68,33 @@ describe("Lightbox", () => {
         expect(onPrev).toHaveBeenCalledTimes(1);
         expect(onClose).toHaveBeenCalledTimes(1);
     });
+
+    it("toggles fullscreen via button and F key, and Escape exits fullscreen before closing", () => {
+        const onClose = vi.fn();
+
+        render(
+            <Lightbox
+                image={sampleImage}
+                onClose={onClose}
+                onPrev={vi.fn()}
+                onNext={vi.fn()}
+                totalImages={12}
+                currentIndex={3}
+            />
+        );
+
+        const enterBtn = screen.getByRole("button", { name: "Enter fullscreen" });
+        fireEvent.click(enterBtn);
+        expect(screen.getByRole("button", { name: "Exit fullscreen" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Enter fullscreen" })).not.toBeInTheDocument();
+
+        // First Escape exits fullscreen without closing Lightbox
+        fireEvent.keyDown(window, { key: "Escape" });
+        expect(onClose).not.toHaveBeenCalled();
+        expect(screen.getByRole("button", { name: "Enter fullscreen" })).toBeInTheDocument();
+
+        // F toggles fullscreen back on
+        fireEvent.keyDown(window, { key: "f" });
+        expect(screen.getByRole("button", { name: "Exit fullscreen" })).toBeInTheDocument();
+    });
 });
