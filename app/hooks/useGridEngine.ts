@@ -12,14 +12,7 @@ export interface ShiftInfo {
     type: "row" | "col" | "diag";
     index: number;
     direction:
-        | "left"
-        | "right"
-        | "up"
-        | "down"
-        | "up-left"
-        | "down-right"
-        | "up-right"
-        | "down-left";
+        "left" | "right" | "up" | "down" | "up-left" | "down-right" | "up-right" | "down-left";
 }
 
 export interface MorphInfo {

@@ -223,56 +223,69 @@ export default function UploadClient({ initialImages }: UploadClientProps) {
         }
     }, [feedback]);
 
-    // Handle preview and cleanup
-    useEffect(() => {
+    const [prevPendingFile, setPrevPendingFile] = useState<File | null>(pendingFile);
+    const [prevShouldCompress, setPrevShouldCompress] = useState<boolean>(shouldCompress);
+    if (pendingFile !== prevPendingFile || shouldCompress !== prevShouldCompress) {
+        setPrevPendingFile(pendingFile);
+        setPrevShouldCompress(shouldCompress);
         if (!pendingFile) {
             setPreviewUrl(null);
             setExifData(null);
-            return;
+            setCompressedFile(null);
+        } else if (!shouldCompress) {
+            setCompressedFile(null);
         }
+    }
 
+    // Handle preview and cleanup
+    useEffect(() => {
+        if (!pendingFile) return;
+
+        let cancelled = false;
         const objectUrl = URL.createObjectURL(pendingFile);
-        setPreviewUrl(objectUrl);
+        const timer = setTimeout(() => {
+            if (!cancelled) setPreviewUrl(objectUrl);
+        }, 0);
 
         // Extract EXIF data
         const runExifExtraction = async () => {
             try {
                 const data = await extractFileExif(pendingFile);
-                setExifData(data);
+                if (!cancelled) setExifData(data);
             } catch (err) {
                 console.warn("EXIF extraction failed:", err);
             }
         };
-        runExifExtraction();
+        void runExifExtraction();
 
-        return () => URL.revokeObjectURL(objectUrl);
+        return () => {
+            cancelled = true;
+            clearTimeout(timer);
+            URL.revokeObjectURL(objectUrl);
+        };
     }, [pendingFile]);
 
     // Real-time client-side compression preview
     useEffect(() => {
-        if (!pendingFile) {
-            setCompressedFile(null);
-            return;
-        }
+        if (!pendingFile || !shouldCompress) return;
 
-        if (!shouldCompress) {
-            setCompressedFile(null);
-            return;
-        }
-
+        let cancelled = false;
         const runCompression = async () => {
-            setCompressing(true);
+            if (!cancelled) setCompressing(true);
             try {
                 const result = await compressImage(pendingFile);
-                setCompressedFile(result);
+                if (!cancelled) setCompressedFile(result);
             } catch (err) {
-                console.error("Compression failed:", err);
+                console.warn("Compression failed:", err);
             } finally {
-                setCompressing(false);
+                if (!cancelled) setCompressing(false);
             }
         };
 
-        runCompression();
+        void runCompression();
+        return () => {
+            cancelled = true;
+        };
     }, [pendingFile, shouldCompress]);
 
     // Save metadata back to Vercel Blob
