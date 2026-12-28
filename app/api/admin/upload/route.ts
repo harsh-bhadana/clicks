@@ -1,24 +1,17 @@
 import { NextResponse } from "next/server";
 import { put } from "@vercel/blob";
-import { cookies } from "next/headers";
-import { revalidatePath } from "next/cache";
-
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
-const SESSION_COOKIE_NAME = "clicks_admin_session";
-const SESSION_TOKEN = ADMIN_PASSWORD
-    ? Buffer.from(ADMIN_PASSWORD).toString("base64")
-    : "clicks_authorized_session_token_2026";
-
-async function isAuthorized() {
-    const cookieStore = await cookies();
-    const session = cookieStore.get(SESSION_COOKIE_NAME);
-    return session && session.value === SESSION_TOKEN;
-}
+import { revalidatePath, revalidateTag } from "next/cache";
+import { isAdminAuthorized } from "@/app/lib/adminAuth";
+import { isValidOrigin } from "@/app/lib/adminValidation";
+import { validateImageUpload } from "@/app/lib/uploadValidation";
 
 export async function POST(request: Request) {
     try {
-        // Check authentication
-        if (!(await isAuthorized())) {
+        if (!isValidOrigin(request)) {
+            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        }
+
+        if (!(await isAdminAuthorized())) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
         }
 
@@ -29,27 +22,34 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
         }
 
-        // Sanitize filename and construct Vercel Blob path
-        const originalName = file.name;
-        const extension = originalName.split(".").pop();
+        const headerBytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+        const validation = validateImageUpload(file.type, file.size, headerBytes);
+        if (!validation.ok || !validation.extension || !validation.mimeType) {
+            return NextResponse.json(
+                { error: validation.error || "Invalid image upload" },
+                { status: 400 }
+            );
+        }
+
         const timestamp = new Date().toISOString().replace(/[-:.]/g, "").slice(0, 15);
         const randomStr = Math.random().toString(36).substring(2, 8);
-        const fileName = `gallery/${timestamp}_${randomStr}.${extension}`;
+        const fileName = `gallery/${timestamp}_${randomStr}.${validation.extension}`;
 
-        // Upload directly to Vercel Blob
+        // Upload directly to Vercel Blob with validated MIME type and extension
         const blob = await put(fileName, file, {
             access: "public",
-            contentType: file.type,
+            contentType: validation.mimeType,
         });
 
-        // Revalidate Next.js cache
+        // Revalidate Next.js cache immediately
+        revalidateTag("gallery", "max");
         revalidatePath("/");
 
         return NextResponse.json({
             success: true,
             url: blob.url,
             pathname: blob.pathname,
-            filename: originalName,
+            filename: file.name,
         });
     } catch (err) {
         console.error("Error uploading image to Vercel Blob:", err);

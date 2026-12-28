@@ -129,10 +129,10 @@ const extractFileExif = async (file: File): Promise<ExtractedExif> => {
                 result.flash = (flashVal & 1) === 1 ? "Flash used" : "Flash did not fire";
             }
             if (data.latitude !== undefined && data.latitude !== null) {
-                result.latitude = Number(data.latitude);
+                result.latitude = Math.round(Number(data.latitude) * 100) / 100;
             }
             if (data.longitude !== undefined && data.longitude !== null) {
-                result.longitude = Number(data.longitude);
+                result.longitude = Math.round(Number(data.longitude) * 100) / 100;
             }
 
             if (data.DateTimeOriginal) {
@@ -154,8 +154,7 @@ const extractFileExif = async (file: File): Promise<ExtractedExif> => {
                         `https://nominatim.openstreetmap.org/reverse?lat=${data.latitude}&lon=${data.longitude}&format=json&accept-language=en`,
                         {
                             headers: {
-                                "User-Agent":
-                                    "ClicksGallery/2.0 (contact: harshbhadana40@outlook.com)",
+                                "User-Agent": "ClicksGallery/2.0 (https://clicks-nine.vercel.app)",
                             },
                         }
                     );

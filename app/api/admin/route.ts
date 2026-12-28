@@ -1,47 +1,57 @@
 import { NextResponse } from "next/server";
 import { put, del } from "@vercel/blob";
 import { cookies } from "next/headers";
-import { revalidatePath } from "next/cache";
-
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
-const SESSION_COOKIE_NAME = "clicks_admin_session";
-const SESSION_TOKEN = ADMIN_PASSWORD
-    ? Buffer.from(ADMIN_PASSWORD).toString("base64")
-    : "clicks_authorized_session_token_2026";
-
-// Helper to check if authorized
-async function isAuthorized() {
-    const cookieStore = await cookies();
-    const session = cookieStore.get(SESSION_COOKIE_NAME);
-    return session && session.value === SESSION_TOKEN;
-}
+import { revalidatePath, revalidateTag } from "next/cache";
+import {
+    SESSION_COOKIE_NAME,
+    createSessionToken,
+    getSessionCookieOptions,
+    isAdminAuthorized,
+    verifyAdminSecret,
+} from "@/app/lib/adminAuth";
+import {
+    checkLoginRateLimit,
+    isValidGalleryBlobUrl,
+    isValidOrigin,
+    sanitizeMetadataMap,
+} from "@/app/lib/adminValidation";
 
 export async function GET() {
-    // Check if the user is logged in
-    const auth = await isAuthorized();
-    return NextResponse.json({ authorized: !!auth });
+    const auth = await isAdminAuthorized();
+    return NextResponse.json({ authorized: auth });
 }
 
 export async function POST(request: Request) {
     try {
+        if (!isValidOrigin(request)) {
+            return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        }
+
         const body = await request.json();
         const { action } = body;
 
-        // ── 1. Admin Login ───────────────────────────────────────────────────
+        // ── 1. Admin Login (hash-fragment or API secret exchange) ────────────
         if (action === "login") {
-            const { password } = body;
-            if (password === ADMIN_PASSWORD) {
+            const clientIp =
+                request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+                request.headers.get("x-real-ip") ||
+                "unknown";
+
+            if (!checkLoginRateLimit(clientIp)) {
+                return NextResponse.json({ error: "Too many attempts" }, { status: 429 });
+            }
+
+            const candidate = body.secret ?? body.password;
+            if (typeof candidate === "string" && verifyAdminSecret(candidate)) {
+                const token = createSessionToken();
+                if (!token) {
+                    return NextResponse.json({ error: "Auth not configured" }, { status: 500 });
+                }
                 const cookieStore = await cookies();
-                cookieStore.set(SESSION_COOKIE_NAME, SESSION_TOKEN, {
-                    httpOnly: true,
-                    secure: process.env.NODE_ENV === "production",
-                    sameSite: "strict",
-                    maxAge: 60 * 60 * 24 * 7, // 1 week
-                    path: "/",
-                });
+                cookieStore.set(SESSION_COOKIE_NAME, token, getSessionCookieOptions());
                 return NextResponse.json({ success: true });
             }
-            return NextResponse.json({ error: "Invalid password" }, { status: 401 });
+            return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
         // ── 2. Admin Logout ──────────────────────────────────────────────────
@@ -52,19 +62,19 @@ export async function POST(request: Request) {
         }
 
         // All other actions require authorization
-        if (!(await isAuthorized())) {
+        if (!(await isAdminAuthorized())) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
         }
 
         // ── 3. Save Metadata Map ─────────────────────────────────────────────
         if (action === "saveMetadata") {
-            const { metadataMap } = body;
-            if (!metadataMap) {
-                return NextResponse.json({ error: "Metadata map is required" }, { status: 400 });
+            const cleanMap = sanitizeMetadataMap(body.metadataMap);
+            if (!cleanMap) {
+                return NextResponse.json({ error: "Invalid metadata map" }, { status: 400 });
             }
 
             // Write metadata.json to Vercel Blob with constant pathname
-            const blob = await put("gallery/metadata.json", JSON.stringify(metadataMap, null, 2), {
+            const blob = await put("gallery/metadata.json", JSON.stringify(cleanMap, null, 2), {
                 access: "public",
                 addRandomSuffix: false,
                 allowOverwrite: true,
@@ -72,6 +82,7 @@ export async function POST(request: Request) {
             });
 
             // Revalidate Next.js cache
+            revalidateTag("gallery", "max");
             revalidatePath("/");
 
             return NextResponse.json({ success: true, url: blob.url });
@@ -80,9 +91,9 @@ export async function POST(request: Request) {
         // ── 4. Delete Image Blob ─────────────────────────────────────────────
         if (action === "deleteImage") {
             const { url } = body;
-            if (!url) {
+            if (typeof url !== "string" || !isValidGalleryBlobUrl(url)) {
                 return NextResponse.json(
-                    { error: "URL is required for deletion" },
+                    { error: "Valid gallery blob URL is required for deletion" },
                     { status: 400 }
                 );
             }
@@ -90,6 +101,7 @@ export async function POST(request: Request) {
             await del(url);
 
             // Revalidate Next.js cache
+            revalidateTag("gallery", "max");
             revalidatePath("/");
 
             return NextResponse.json({ success: true });

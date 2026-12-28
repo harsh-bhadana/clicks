@@ -1,10 +1,15 @@
 import { getImages } from "../../lib/images";
+import { isAdminAuthorized } from "../../lib/adminAuth";
 import UploadClient from "./UploadClient";
 
 export const revalidate = 0; // Dynamic rendering for upload
 
 export default async function UploadPage() {
-    // Fetch current images to append newly uploaded image to the list
+    if (!(await isAdminAuthorized())) {
+        return null;
+    }
+
+    // Fetch current images only for authenticated sessions
     const initialImages = await getImages();
 
     return (
