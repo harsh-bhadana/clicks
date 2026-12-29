@@ -79,14 +79,19 @@ export default function AdminClient({ initialImages }: AdminClientProps) {
     // Handle Logout
     const handleLogout = async () => {
         try {
-            await fetch("/api/admin", {
+            const res = await fetch("/api/admin", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ action: "logout" }),
             });
-            window.location.reload();
+            if (!res.ok) {
+                throw new Error(`Logout request failed (${res.status})`);
+            }
+            // Replace history entry so Back doesn't return to the gated 404 /admin route.
+            window.location.replace("/");
         } catch (err) {
             console.error("Logout failed:", err);
+            setFeedback({ type: "error", msg: "Logout failed. Please try again." });
         }
     };
 
