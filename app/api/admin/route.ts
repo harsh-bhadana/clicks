@@ -10,7 +10,7 @@ import {
     verifyAdminSecret,
 } from "@/app/lib/adminAuth";
 import {
-    checkLoginRateLimit,
+    checkLoginRateLimitAsync,
     isValidGalleryBlobUrl,
     isValidOrigin,
     sanitizeMetadataMap,
@@ -27,7 +27,16 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: "Forbidden" }, { status: 403 });
         }
 
-        const body = await request.json();
+        let body: Record<string, unknown>;
+        try {
+            const parsed: unknown = await request.json();
+            if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+                return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+            }
+            body = parsed as Record<string, unknown>;
+        } catch {
+            return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+        }
         const { action } = body;
 
         // ── 1. Admin Login (hash-fragment or API secret exchange) ────────────
@@ -37,7 +46,7 @@ export async function POST(request: Request) {
                 request.headers.get("x-real-ip") ||
                 "unknown";
 
-            if (!checkLoginRateLimit(clientIp)) {
+            if (!(await checkLoginRateLimitAsync(clientIp))) {
                 return NextResponse.json({ error: "Too many attempts" }, { status: 429 });
             }
 

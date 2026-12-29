@@ -23,8 +23,9 @@
 
 - **Animation Performance:** Replaced `blur-[140px]` divs and `backdrop-blur-md` overlays with multi-stop radial gradients, dropped animated cell blur filters, switched cursor hover to `scale`, and preloaded pooled images off-screen.
 - **Correctness & State Integrity:** Ref-decoupled shift interval, atomic cell transform resets, deduplicated pool swapping, and fixed anti-diagonal displaced/wrapped index math covered by unit tests.
-- **Security Hardening:** SHA-256 `timingSafeEqual` secret checks, 7-day HMAC-SHA256 expiring `HttpOnly; Secure; SameSite=Strict` cookies with `ADMIN_SESSION_VERSION` revocation, server-side RSC gating, `Origin` verification, login rate limiting, raster MIME allowlist + magic-byte signature checks (blocking SVG/HTML spoofing), Blob delete URL allowlisting, metadata sanitization, and city-level GPS rounding.
-- **CI/CD & Dependency Hygiene:** Automated GitHub Actions workflow (`format:check`, `eslint`, `tsc --noEmit`, `vitest run`, `npm audit --omit=dev`) plus weekly grouped Dependabot updates.
+- **Security Hardening:** SHA-256 `timingSafeEqual` secret checks, 7-day HMAC-SHA256 expiring `HttpOnly; Secure; SameSite=Strict` cookies with `ADMIN_SESSION_VERSION` revocation, server-side RSC gating, `Origin` verification, optional **Upstash Redis REST** distributed login rate limiting (with in-memory fallback), baseline security headers (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`), malformed JSON rejection, raster MIME allowlist + magic-byte signature checks, Blob delete URL allowlisting, metadata sanitization, and city-level GPS rounding.
+- **Accessibility, SEO & Reliability:** Global `<MotionConfig reducedMotion="user">` + CSS reduced-motion fallback, keyboard-focusable tiles, dialog/live-region semantics in `Lightbox`, `status` semantics on `IntroLoader`, dynamic `opengraph-image.tsx`, `robots.ts`, `manifest.ts`, `sitemap.ts`, `Photograph` JSON-LD on `/photo/[id]`, `global-error.tsx`, and `/api/health` uptime endpoint.
+- **CI/CD & Dependency Hygiene:** Automated GitHub Actions workflow (`format:check`, `eslint`, `tsc --noEmit`, `vitest run`, `npm audit --omit=dev`), Playwright E2E smoke workflow, and weekly grouped Dependabot updates.
 
 ## Architecture Flow
 
@@ -58,7 +59,7 @@ The `#<ADMIN_SECRET>` fragment is never sent in HTTP requests, server logs, or `
 - **Styling:** [Tailwind CSS v4](https://tailwindcss.com/)
 - **Animations:** [Framer Motion](https://www.framer.com/motion/)
 - **Storage & Hosting:** [Vercel Blob](https://vercel.com/docs/storage/vercel-blob) & [Vercel](https://vercel.com/)
-- **Testing & Tooling:** [Vitest](https://vitest.dev/), Testing Library, ESLint, Prettier, Husky
+- **Testing & Tooling:** [Vitest](https://vitest.dev/), [Playwright](https://playwright.dev/), Testing Library, ESLint, Prettier, Husky
 
 ## Documentation
 
@@ -75,11 +76,16 @@ npm install
 
 2. **Configure environment variables:**
 
+Copy `.env.example` to `.env.local` and set:
+
 ```env
 BLOB_READ_WRITE_TOKEN="your_vercel_blob_token"
 ADMIN_SECRET="your_random_32_byte_hex_secret"
 # Optional: bump to revoke all active admin sessions immediately
 ADMIN_SESSION_VERSION="1"
+# Optional: Upstash Redis REST credentials for distributed serverless rate limiting
+# UPSTASH_REDIS_REST_URL="https://xxxx.upstash.io"
+# UPSTASH_REDIS_REST_TOKEN="your_upstash_token"
 ```
 
 3. **Run locally:**
@@ -102,7 +108,7 @@ npm run test:e2e # runs Playwright smoke tests against BASE_URL (default: live s
 
 ## Deployment
 
-Deploy on [Vercel](https://vercel.com/) and configure `BLOB_READ_WRITE_TOKEN` and `ADMIN_SECRET` in project environment variables. For durable edge brute-force protection across serverless cold starts, add a Vercel WAF rate-limit rule on `/api/admin`.
+Deploy on [Vercel](https://vercel.com/) and configure `BLOB_READ_WRITE_TOKEN` and `ADMIN_SECRET` in project environment variables. Optionally set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` for distributed rate limiting across serverless cold starts, add a Vercel WAF rate-limit rule on `/api/admin`, and point uptime monitoring at `/api/health`.
 
 ---
 

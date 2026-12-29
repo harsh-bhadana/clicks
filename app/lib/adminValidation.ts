@@ -130,3 +130,53 @@ export function checkLoginRateLimit(key: string, nowMs: number = Date.now()): bo
 export function resetLoginRateLimit() {
     loginAttempts.clear();
 }
+
+const RATE_LIMIT_WINDOW_SEC = Math.floor(RATE_LIMIT_WINDOW_MS / 1000);
+
+/**
+ * Distributed login rate limiter backed by Upstash Redis REST API when
+ * UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are configured.
+ * Gracefully falls back to the in-memory limiter if unset or unreachable.
+ */
+export async function checkLoginRateLimitAsync(
+    key: string,
+    fetchImpl: typeof fetch = fetch
+): Promise<boolean> {
+    const restUrl = process.env.UPSTASH_REDIS_REST_URL?.replace(/\/+$/, "");
+    const restToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+
+    if (!restUrl || !restToken) {
+        return checkLoginRateLimit(key);
+    }
+
+    const redisKey = `ratelimit:admin-login:${key}`;
+
+    try {
+        const response = await fetchImpl(`${restUrl}/pipeline`, {
+            method: "POST",
+            headers: {
+                Authorization: `Bearer ${restToken}`,
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify([
+                ["INCR", redisKey],
+                ["EXPIRE", redisKey, RATE_LIMIT_WINDOW_SEC, "NX"],
+            ]),
+            cache: "no-store",
+        });
+
+        if (!response.ok) {
+            return checkLoginRateLimit(key);
+        }
+
+        const results = (await response.json()) as Array<{ result?: unknown; error?: string }>;
+        const count = Number(results?.[0]?.result);
+        if (!Number.isFinite(count)) {
+            return checkLoginRateLimit(key);
+        }
+
+        return count <= RATE_LIMIT_MAX;
+    } catch {
+        return checkLoginRateLimit(key);
+    }
+}
