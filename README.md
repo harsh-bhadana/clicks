@@ -32,17 +32,26 @@
 
 ## Architecture Overview
 
+Clicks separates public gallery reads from private content management using two isolated flows:
+
 ```mermaid
-flowchart LR
-    U[Visitor / Admin] -->|GET /| P[Next.js Server Component]
-    P -->|cached + tagged| B[(Vercel Blob)]
-    P --> H[Interactive Gallery]
-    U -->|GET /admin#SECRET| G[AdminAuthGate]
-    G -->|strip hash + POST /api/admin| A[HMAC Cookie + Rate Limit]
-    A -->|HttpOnly Session| AD[Admin / Upload Console]
-    AD -->|MIME + magic bytes| UP[/api/admin/upload/]
-    UP -->|save + revalidate| B
+flowchart TB
+    subgraph Public["Public Gallery (Read-Only)"]
+        V[Visitor] --> G["Gallery Grid (/) & Photo Pages (/photo/id)"]
+        G -->|Cached Server Fetch| B[(Vercel Blob + metadata.json)]
+    end
+
+    subgraph Private["Private Admin (Cookie-Gated)"]
+        A[Admin] -->|"/admin#SECRET"| Gate[Auth Check & Rate Limit]
+        Gate -->|No valid cookie| NF[404 Not Found]
+        Gate -->|Valid signed cookie| Console[Manage & Upload Console]
+        Console -->|Validate & Store| B
+        Console -->|Invalidate Cache| G
+    end
 ```
+
+- **Public flow:** Next.js Server Components fetch photos and `metadata.json` from Vercel Blob through a tagged cache, keeping page loads fast while delivering optimized images to the interactive client grid and individual photo pages.
+- **Private flow:** Requests to `/admin` or `/admin/upload` without a valid signed session cookie receive a standard `404`. Authorized uploads validate file signatures on the server, persist to Vercel Blob, and trigger cache revalidation so new photos appear in the gallery immediately.
 
 ## Stealth Admin Access
 
