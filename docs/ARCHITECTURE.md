@@ -1,84 +1,94 @@
 # Architecture Overview — Clicks
 
-"Clicks" is designed with a **content-first philosophy**, prioritizing high-performance animations, seamless interactive shifts, and a clean, cinematic dark aesthetic to showcase photography.
+"Clicks" is designed with a **content-first philosophy**, prioritizing GPU-friendly animations, seamless interactive shifts, hardened serverless security, and a clean, cinematic dark aesthetic to showcase photography.
 
 ## 🏗️ High-Level Tech Stack
 
-- **Framework**: Next.js 16 (App Router)
-- **Data Storage**: Vercel Blob (Photos and metadata JSON file)
-- **Styling**: Tailwind CSS (Minimalist dark theme)
-- **Animations**: Framer Motion (Fluid 2D translations, border-radius morphing, and pulsating glows)
+- **Framework**: Next.js 16.5 (App Router, Turbopack) + React 19
+- **Data Storage**: Vercel Blob (photos and `gallery/metadata.json`)
+- **Styling**: Tailwind CSS v4 (dark theme, global `Chelsea Market` display typography)
+- **Animations**: Framer Motion wrapped in `<MotionConfig reducedMotion="user">`
+- **Rate Limiting (Optional)**: Upstash Redis REST pipeline with automatic in-memory fallback
+- **Testing & CI**: Vitest (`vitest.config.mts`), Testing Library, Playwright E2E, GitHub Actions, Dependabot
 
 ## 📡 Data Flow
 
 1. **Server-Side Retrieval (`app/page.tsx` & `app/lib/images.ts`)**:
-    - Utilizes the `@vercel/blob` SDK to list all uploaded images under the `gallery/` prefix.
-    - Requires the `BLOB_READ_WRITE_TOKEN` environment variable to authenticate the list request.
-    - Resolves and fetches `gallery/metadata.json` if present in the blob bucket to merge customized details (EXIF overrides, custom titles, coordinates, and narratives).
-    - Uses Next.js `unstable_cache` with a cache key of `["gallery-images"]` and a revalidation time of 1 hour to prevent redundant external network requests on every page load.
-    - Filters fetched blobs to ensure only valid image extensions (e.g. `.jpg`, `.png`, `.heic`, `.webp`) are processed.
-    - Sorts images sequentially by filename digits (e.g., `click_1.jpg`, `click_2.jpg`) for predictable ordering.
-    - Passes the resulting `GalleryImage[]` array to the client component.
+    - Uses the `@vercel/blob` SDK to list all uploaded images under the `gallery/` prefix (`BLOB_READ_WRITE_TOKEN`).
+    - Fetches `gallery/metadata.json` if present to merge custom metadata (titles, EXIF overrides, city-level GPS coordinates, and narratives).
+    - Caches results with `unstable_cache` (`["gallery-images"]`, 1-hour revalidation, `gallery` tag for on-demand revalidation via `revalidateTag("gallery", "max")`).
+    - Filters to valid image extensions (`.jpg`, `.jpeg`, `.png`, `.webp`, `.heic`, `.avif`) and sorts sequentially by numeric filename order.
+    - Passes `GalleryImage[]` to `HomeClient` (or `PhotoPageClient` on `/photo/[id]`).
 
 2. **Client-Side Orchestration (`app/HomeClient.tsx` & `app/hooks/useGridEngine.ts`)**:
-    - Listens to viewport size changes to adaptively switch grid sizes:
-        - **Desktop**: 4 columns x 3 rows grid (aspect ratio `4:3`, fits in `75vh`).
-        - **Mobile**: 3 columns x 4 rows grid (aspect ratio `3:4`, fits in `96vw` width).
-    - Triggers random shifting transitions (Row, Column, or Diagonal) every 4 seconds.
-    - Uses a stable rendering key strategy (`key="slot-{idx}"`) to avoid visual unmounting flashes during image state swaps.
-    - Implements a seamless toroidal wrapping system (utilizing a temporary 13th wrapping cell) to animate wrapping grid elements.
+    - Adapts viewport dimensions between desktop (`4×3` grid) and mobile (`3×4` grid).
+    - Runs random row, column, or diagonal shifts every 4 seconds using a ref-decoupled interval (pauses cleanly when Lightbox is open, paused by user, intro is visible, or shuffling).
+    - Uses stable slot keys (`key="slot-{idx}"`) and a 13th wrapping cell (`WrappingCell`) to animate toroidal wrap transitions without unmount flashes.
+    - Pools off-screen images with deduplicated swapping and preloading.
 
-3. **Component Interaction**:
-    - **Grid Slot (`GridSlot`)**: Handles individual image cards, hover-zoom effects, and dynamic border-radius morph transitions.
-    - **Immersive Viewer (`Lightbox`)**: Provides a full-screen, minimal photo details viewer with backdrop dismiss click triggers and custom cursor integrations.
-    - **Custom Cursor (`CustomCursor`)**: Overlays a premium cursor that displays context labels (like "VIEW" or "BACK") depending on the hover target.
-    - **Photo Details (`PhotoInfo`)**: Displays technical EXIF specifications alongside narratives and GPS mapping pointers.
+3. **Typography & Styling (`app/layout.tsx` & `app/globals.css`)**:
+    - Self-hosts only `Chelsea Market` via `next/font/google` (unused `Geist`, `Geist_Mono`, and `Inter` loads removed).
+    - Maps `--font-chelsea-market` globally across display, sans, and mono tokens.
+    - Includes a global `@media (prefers-reduced-motion: reduce)` CSS fallback alongside Framer Motion's `MotionProvider`.
 
 ## 🎨 Key Design Decisions
 
-### Cinematic Responsive Grid
+### Seamless Intro & Shuffle Transitions
 
-The homepage is a distraction-free, non-scrolling single viewport. The grid dimensions automatically switch between `4x3` (landscape screens) and `3x4` (portrait mobile screens) to guarantee cells keep a perfect `1:1` square aspect ratio without clipping. All header HUD panels and footer texts are minimized or removed to maximize focus.
+- **`IntroLoader`**: Renders a full-screen `CLICKS` wordmark with a subtle center-expanding glow bar that smoothly blurs and dissolves into the staggered grid tiles once initial photos are ready (with `role="status"` and `aria-live="polite"`).
+- **Blur-to-Black Shuffle**: Clicking `Shuffle` smoothly blurs images to black, swaps the grid pool atomically, and deblurs the new set.
 
 ### Toroidal Rubik's Shifting
 
-The grid functions like a Rubik's slide puzzle:
+- **Row & Column Shifts**: Flat 2D translations (`x`, `y`) shift cells by 1 slot width/height, wrapping seamlessly.
+- **Diagonal Shifts**: Cells in the top-left `3×3` region morph into circles scaled to `0.707` for collision-free diagonal sliding. Anti-diagonal displaced/wrapped index math is verified by unit tests in `app/HomeClient.test.tsx`.
 
-- **Row & Column Shifts**: Linear 2D translations shift cells flat (no 3D tilts or stretches) by exactly 1 cell width/height, looping seamlessly.
-- **Diagonal Shifts**: Inside the top-left 3x3 portion of the grid (`min(cols, rows)`), cells turn into circles and scale down to `0.707` of their size to slide diagonally without overlapping. Unused fourth-column cells (on desktop) or fourth-row cells (on mobile) are dimmed and blurred during diagonal shifts to maintain focal depth.
+### Symmetric Ambient Glows (`app/components/AmbientGlow.tsx`)
 
-### Pulsating Ambient Background
+- Uses multi-stop radial gradients instead of heavy `blur-[140px]` CSS filters to eliminate frame drops and uneven gradient seams.
+- Alternates between Purple/Blue, Emerald/Teal, and Rose/Amber palettes and locks active colors during shift pulses.
 
-Dynamic `motion.div` glows sit behind the translucent grid glass. The glows expand in scale and double in brightness during active shifts, and fade out completely to `opacity: 0` during idle states. The colors alternate between Purple/Blue, Emerald/Teal, and Rose/Amber on each shifting cycle.
+## ♿ Accessibility, SEO & Reliability
 
-## 🛡️ Admin Dashboard & Upload Flow
+- **Accessibility**:
+    - `MotionProvider` (`<MotionConfig reducedMotion="user">`) wraps the entire app.
+    - `GridSlot` tiles act as keyboard-focusable buttons (`role="button"`, `tabIndex={0}`, `Enter`/`Space` activation, visible focus ring).
+    - `Lightbox` exposes `role="dialog"`, `aria-modal="true"`, `aria-label`, keyboard shortcuts (`Escape`, `ArrowLeft`, `ArrowRight`, `I`), and an `aria-live="polite"` photo counter.
+- **SEO & PWA**:
+    - `app/robots.ts` allows `/` and disallows `/admin` and `/api/`, linking to `sitemap.xml`.
+    - `app/sitemap.ts` generates dynamic photo URLs with graceful build-time fallback.
+    - `app/manifest.ts` serves a standalone PWA manifest.
+    - `app/opengraph-image.tsx` renders a dynamic 1200×630 branded OpenGraph image via `next/og`.
+    - `app/photo/[id]/page.tsx` emits canonical URLs and XSS-safe `schema.org/Photograph` JSON-LD.
+- **Reliability & Monitoring**:
+    - `app/global-error.tsx` handles root layout errors; `app/error.tsx` uses a lightweight radial gradient glow instead of `blur-[120px]`.
+    - `app/api/health/route.ts` provides a secret-free `GET /api/health` endpoint (`Cache-Control: no-store`) for uptime monitoring (e.g., UptimeRobot, Better Stack).
 
-The administrative system (`app/admin`) provides a robust content management workflow:
+## 🛡️ Security & Stealth Admin Flow
 
 1. **Stealth Hash-Fragment Authentication**:
     - No login form or admin link is exposed to regular visitors.
-    - Opening `/admin#<ADMIN_SECRET>` (or `/admin/upload#<ADMIN_SECRET>`) triggers `AdminAuthGate` to strip the fragment immediately via `history.replaceState` and exchange it via `POST /api/admin`.
-    - Because URL fragments (`#...`) are never sent to servers, proxies, or `Referer` headers, the secret stays out of access logs.
-    - Secrets are validated in constant time (`crypto.timingSafeEqual` over SHA-256 digests) and exchanged for a 7-day HMAC-SHA256 signed `HttpOnly; Secure; SameSite=Strict` cookie (`app/lib/adminAuth.ts`). Bump `ADMIN_SESSION_VERSION` to revoke all active sessions without rotating `ADMIN_SECRET`.
-    - Fails closed if neither `ADMIN_SECRET` nor `ADMIN_PASSWORD` is configured, and unauthorized visits render the standard `404` page with `noindex, nofollow`, `Referrer-Policy: no-referrer`, `X-Content-Type-Options: nosniff`, and `X-Frame-Options: DENY` headers.
-    - Admin Server Components (`app/admin/page.tsx`, `app/admin/upload/page.tsx`) check `isAdminAuthorized()` before fetching or returning `initialImages`, preventing RSC payload leakage to unauthenticated requests.
-    - API routes enforce `Origin` header matching, in-memory login rate limiting, strict upload MIME allowlist + magic-byte signature validation (`app/lib/uploadValidation.ts`, blocking SVG/HTML spoofing), Blob deletion URL allowlisting (protecting `gallery/metadata.json`), and metadata map sanitization (`app/lib/adminValidation.ts`).
-    - Extracted GPS coordinates are rounded to 2 decimal places (`~1.1 km` city-level accuracy) before saving, and upload/delete/metadata endpoints call `revalidateTag("gallery", "max")` alongside `revalidatePath("/")`.
+    - Opening `/admin#<ADMIN_SECRET>` (or `/admin/upload#<ADMIN_SECRET>`) causes `AdminAuthGate` to strip the fragment immediately via `history.replaceState` and exchange it via `POST /api/admin`.
+    - URL fragments (`#...`) are never sent in HTTP requests, server logs, or `Referer` headers.
+    - Secrets are verified in constant time (`crypto.timingSafeEqual` over SHA-256 digests) and exchanged for a 7-day HMAC-SHA256 signed `HttpOnly; Secure; SameSite=Strict` cookie (`app/lib/adminAuth.ts`). Bump `ADMIN_SESSION_VERSION` to revoke all active sessions immediately.
+    - Unauthenticated requests to `/admin` or `/admin/upload` receive a standard `404` with zero admin RSC payload leaked.
 
-2. **Smart Image Compression**:
-    - High-resolution camera files are automatically loaded into an off-screen HTML Canvas on the client before upload.
-    - Dynamically scales down dimensions to a maximum height/width of 1600px while maintaining the original aspect ratio.
-    - Compresses to standard progressive WebP/JPEG format to shrink upload sizes significantly, saving Vercel Blob storage space and improving site performance.
+2. **API Hardening & Rate Limiting**:
+    - Global security headers (`next.config.ts`): `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`.
+    - Admin routes add `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex, nofollow`, and `Cache-Control: no-store`.
+    - `POST /api/admin` enforces `Origin` matching, returns HTTP `400` on malformed/non-object JSON bodies, sanitizes metadata maps (`app/lib/adminValidation.ts`), and allowlists Blob deletion URLs (protecting `gallery/metadata.json`).
+    - Distributed login rate limiting via **Upstash Redis REST** (`checkLoginRateLimitAsync`, configured by `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`), gracefully falling back to an in-memory limiter if unset or unreachable.
+    - Upload endpoint (`app/lib/uploadValidation.ts`) validates raster MIME types and magic-byte signatures (blocking SVG/HTML spoofing).
+    - Extracted GPS coordinates are rounded to 2 decimal places (`~1.1 km` city-level accuracy) before storage.
 
-3. **EXIF Specification Extraction**:
-    - Uses `exifr` client-side to read the raw binary header tags of uploaded photos.
-    - Automatically populates the specs schema: camera make/model, lens details, aperture, shutter speed, ISO values, focal length, exposure bias, and original dimensions.
-    - Attempts to extract GPS coordinates (`latitude`, `longitude`) to provide maps integration.
+3. **Client-Side Compression & EXIF Extraction**:
+    - Off-screen HTML Canvas scales uploads down to max `1600px` and compresses to WebP/JPEG before upload.
+    - `exifr` extracts camera make/model, lens, aperture, shutter speed, ISO, focal length, exposure bias, dimensions, and GPS tags.
 
-4. **Batch Operations**:
-    - Allows selecting multiple photos in the admin list to execute batch deletion requests, which deletes the corresponding assets from Vercel Blob and cleans up references in `metadata.json`.
+## 🚀 Performance & Verification
 
-## 🚀 Performance & Quality
-
-- **Image Optimization**: Utilizes native `next/image` with responsive size targets (`sizes="(max-width: 768px) 50vw, 25vw"`) for the grid. Next.js dynamically serves correctly scaled WebP/AVIF versions, preventing browser aliasing and pixelated rendering while minimizing memory footprint.
-- **2D Transitions**: Built using highly optimized 2D Framer Motion properties (`x`, `y`, `scale`) rather than expensive 3D perspective layers, ensuring flat, sharp, and lightweight rendering.
+- **Image Optimization**: `next.config.ts` enables `["image/avif", "image/webp"]`; `Lightbox.tsx` uses Next.js image optimization (removed `unoptimized`). Grid images preload off-screen and use `decoding="async"`.
+- **Automated Checks**:
+    - GitHub Actions CI (`ci.yml`): Prettier `format:check`, ESLint, `tsc --noEmit`, `vitest run` (11 test files, 44 tests), and `npm audit --omit=dev`.
+    - Playwright E2E (`e2e.yml` + `e2e/smoke.spec.ts`): desktop/mobile smoke tests covering the gallery, Lightbox, stealth admin `404` gate, `/api/health`, `/robots.txt`, and `/manifest.webmanifest`.
+    - Dependabot weekly grouped updates.

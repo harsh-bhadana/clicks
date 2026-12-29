@@ -106,7 +106,6 @@ function generateDefaultMetadata(pathname: string, id: number): PhotoMetadata {
  */
 export const getImages = unstable_cache(
     async (): Promise<GalleryImage[]> => {
-        // console.log("Fetching blobs from server...");
         const { blobs } = await list({ prefix: "gallery/" });
 
         // Find metadata.json if it exists

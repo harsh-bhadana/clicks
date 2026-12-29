@@ -5,6 +5,11 @@
 [![Next.js](https://img.shields.io/badge/Next.js-16.5-000000?style=flat&logo=next.js)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 
+![Lighthouse Performance](https://img.shields.io/badge/Performance-99-00C853?style=flat&logo=lighthouse&logoColor=white)
+![Lighthouse Accessibility](https://img.shields.io/badge/Accessibility-100-00C853?style=flat&logo=lighthouse&logoColor=white)
+![Lighthouse Best Practices](https://img.shields.io/badge/Best%20Practices-100-00C853?style=flat&logo=lighthouse&logoColor=white)
+![Lighthouse SEO](https://img.shields.io/badge/SEO-100-00C853?style=flat&logo=lighthouse&logoColor=white)
+
 **Clicks** is a minimal, immersive photography showcase built around a toroidal interactive grid slider. It pairs a content-first dark aesthetic (`Chelsea Market` display typography, smooth intro dissolve, directional lightbox transitions) with hardened serverless architecture and zero-jank GPU animations.
 
 **[Live Site → clicks-nine.vercel.app](https://clicks-nine.vercel.app)**
